@@ -1,0 +1,190 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Self-checking tests for the card. Run tests/run.sh (headless Chrome). -->
+<script src="../dist/weather-mosaic-card.js"></script>
+<script>
+  // Stand-in for HA's <ha-card> (a rounded block); without it the card's
+  // background and the location overlay have nothing to size against.
+  customElements.define('ha-card', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML =
+      '<style>:host{display:block;border-radius:12px;overflow:hidden}</style><slot></slot>'; }
+  });
+</script>
+<style>
+  body {
+    background: #111827; color: #e5e7eb; font-family: sans-serif; margin: 0; padding: 24px;
+    --ha-card-background: #1f2937; --card-background-color: #1f2937;
+    --primary-text-color: #e5e7eb; --secondary-text-color: #9ca3af;
+    --divider-color: #374151; --primary-color: #03a9f4; --error-color: #ef4444;
+  }
+  #out { font-size: 13px; line-height: 1.5; margin: 0 0 24px; }
+  /* The cards the tests leave behind stay live, so tap them to try the menu. */
+  weather-mosaic-card { display: block; width: 560px; margin: 0 0 16px; }
+  weather-mosaic-card-editor { display: block; width: 560px; }
+</style></head>
+<body><pre id="out"></pre><script>
+const out = []; let fails = 0;
+const ok = (c, m) => { out.push((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+const tick = () => new Promise(r => setTimeout(r, 30));
+const subs = [];
+function fc(base) { const n = Date.now(); return Array.from({length: 48}, (_, i) => ({
+  datetime: new Date(n + i*3600e3).toISOString(), temperature: base, precipitation_probability: 0, condition: 'sunny' })); }
+const hass = { config: { time_zone: 'Europe/London', latitude: 51, longitude: 0 },
+  states: { 'weather.home': { state: 'sunny', attributes: { temperature: 10, temperature_unit: '°C' } },
+            'weather.paris': { state: 'rainy', attributes: { temperature: 20, temperature_unit: '°C' } },
+            'weather.oslo': { state: 'snowy', attributes: { temperature: -5, temperature_unit: '°C' } } },
+  connection: { subscribeMessage: async (cb, msg) => { subs.push(msg.entity_id);
+    cb({ forecast: fc({ 'weather.home': 10, 'weather.paris': 20, 'weather.oslo': -5 }[msg.entity_id]) });
+    return () => {}; } } };
+
+(async () => {
+  // ---------- Feature 1: custom_color_scale_unit ----------
+  const C = customElements.get('weather-mosaic-card');
+  const c0 = new C();
+  const stopsF = c0._parseCustomScale([[30, '#000'], [90, '#fff']]);
+  ok(JSON.stringify(stopsF.map(s => s[0])) === '[30,90]', 'F stops unchanged by default');
+  const stopsC = c0._parseCustomScale([[0, '#000'], [100, '#fff'], [-40, '#f00']], 'C');
+  ok(JSON.stringify(stopsC.map(s => s[0])) === '[-40,32,212]', 'C stops converted to F and sorted: ' + stopsC.map(s=>s[0]));
+  ok(c0._parseCustomScale([[0,'#000'],[10,'#fff']], '°c')[1][0] === 50, '"°c" accepted');
+  ok(c0._parseCustomScale([[0,'#000'],[10,'#fff']], 'F')[1][0] === 10, 'explicit F');
+  // temperature_unit: C must NOT reinterpret a °F scale (issue #3 guard)
+  const c1 = new C();
+  c1.setConfig({ entity: 'weather.home', temperature_unit: 'C', custom_color_scale: [[30, '#0000ff'], [90, '#ff0000']] });
+  ok(c1._customStops[0][0] === 30, 'temperature_unit C leaves °F scale alone');
+  c1.setConfig({ entity: 'weather.home', custom_color_scale_unit: 'C', custom_color_scale: [[0, '#0000ff'], [20, '#ff0000']] });
+  ok(c1._tempToColor(68).bg === 'rgb(255,0,0)' && c1._tempToColor(32).bg === 'rgb(0,0,255)', 'C scale colors at 0/20°C');
+
+  // ---------- Feature 2: locations ----------
+  const card = new C();
+  card.setConfig({ entity: 'weather.home', title: 'Home', timezone: 'Europe/London', latitude: 51, temperature_entity: 'sensor.x',
+    locations: ['weather.oslo', { entity: 'weather.paris', name: 'Paris', timezone: 'Europe/Paris' }] });
+  document.body.appendChild(card);
+  card.hass = hass; await tick();
+  const sr = card.shadowRoot, haCard = sr.querySelector('ha-card');
+  ok(haCard.classList.contains('switchable'), 'card is switchable');
+  ok(sr.getElementById('card-title').textContent === 'Home', 'starts on primary');
+  ok(sr.getElementById('loc-menu').hidden, 'menu hidden initially');
+  haCard.click(); await tick();
+  const btns = [...sr.querySelectorAll('.loc-list button')];
+  ok(!sr.getElementById('loc-menu').hidden && btns.map(b => b.textContent).join('|') === 'Home|Oslo|Paris', 'menu lists: ' + btns.map(b=>b.textContent));
+  ok(btns[0].classList.contains('active'), 'primary marked active');
+  btns[2].click(); await tick();
+  ok(sr.getElementById('loc-menu').hidden, 'menu closes after pick');
+  ok(sr.getElementById('card-title').textContent === 'Paris', 'title now Paris');
+  ok(subs[subs.length-1] === 'weather.paris', 'subscribed to paris: ' + subs.join(','));
+  ok(card._config.timezone === 'Europe/Paris' && card._config.latitude === undefined && card._config.temperature_entity === undefined, 'location keys swapped, home ones not leaked');
+  ok(card._config.custom_color_scale === undefined && card._config.layout === 'grid', 'shared keys kept');
+  ok(sr.getElementById('card-current').textContent.startsWith('68°F'), 'header current from paris: ' + sr.getElementById('card-current').textContent);
+  ok(sr.querySelectorAll('#grid .cell').length > 0, 'grid repainted');
+  // tap outside list closes without switching
+  haCard.click(); await tick(); sr.querySelector('.loc-menu').click(); await tick();
+  ok(sr.getElementById('loc-menu').hidden && card._config.entity === 'weather.paris', 'backdrop tap closes, no switch');
+  // Escape closes
+  haCard.click(); await tick();
+  sr.querySelector('.loc-list button').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true })); await tick();
+  ok(sr.getElementById('loc-menu').hidden, 'Escape closes');
+  // switch to oslo (bare-string entry)
+  haCard.click(); await tick(); sr.querySelectorAll('.loc-list button')[1].click(); await tick();
+  ok(sr.getElementById('card-title').textContent === 'Oslo' && subs[subs.length-1] === 'weather.oslo', 'oslo via bare id');
+  // editor-style setConfig keeps chosen location
+  card.setConfig({ entity: 'weather.home', locations: ['weather.oslo', 'weather.paris'], days: 3 });
+  ok(card._config.entity === 'weather.oslo' && card._config.days === 3, 'setConfig keeps location index');
+  // shrinking the list resets to primary
+  card.setConfig({ entity: 'weather.home', locations: ['weather.oslo'] }); 
+  card.setConfig({ entity: 'weather.home' }); await tick();
+  ok(card._config.entity === 'weather.home' && !haCard.classList.contains('switchable'), 'no locations → primary, not switchable');
+  haCard.click(); await tick();
+  ok(sr.getElementById('loc-menu').hidden, 'single-location card ignores taps');
+  // validation
+  let threw = ''; try { new C().setConfig({ entity: 'weather.home', locations: [{ name: 'x' }] }); } catch (e) { threw = e.message; }
+  ok(/locations\[1\]/.test(threw), 'invalid location throws: ' + threw);
+  threw = ''; try { new C().setConfig({ entity: 'weather.home', locations: 'weather.x' }); } catch (e) { threw = e.message; }
+  ok(/must be a list/.test(threw), 'non-list throws');
+  // name injection is text, not markup
+  const c3 = new C(); c3.setConfig({ entity: 'weather.home', locations: [{ entity: 'weather.paris', name: '<img src=x onerror=alert(1)>' }] });
+  c3.shadowRoot.querySelector('ha-card').click();
+  ok(!c3.shadowRoot.querySelector('.loc-list img'), 'names rendered as text');
+
+  // ---------- Preferred location + return timer ----------
+  const p = new C();
+  p.setConfig({ entity: 'weather.home', location_reset: 0.002,   // 120 ms
+    locations: ['weather.oslo', { entity: 'weather.paris', name: 'Paris', preferred: true }] });
+  document.body.appendChild(p); p.hass = hass; await tick();
+  const pr = p.shadowRoot, pc = pr.querySelector('ha-card');
+  ok(p._config.entity === 'weather.paris' && pr.getElementById('card-title').textContent === 'Paris', 'opens on preferred');
+  pc.click(); await tick(); pr.querySelectorAll('.loc-list button')[0].click(); await tick();
+  ok(p._config.entity === 'weather.home', 'tap switches away from preferred');
+  p.setConfig({ entity: 'weather.home', location_reset: 0.002, days: 2,
+    locations: ['weather.oslo', { entity: 'weather.paris', name: 'Paris', preferred: true }] });
+  ok(p._config.entity === 'weather.home', 'editor tweak keeps the tapped location');
+  await new Promise(r => setTimeout(r, 250));
+  ok(p._config.entity === 'weather.paris' && pr.getElementById('card-title').textContent === 'Paris', 'returns to preferred after location_reset');
+  // detach while away; reattach after the deadline → returns immediately
+  pc.click(); await tick(); pr.querySelectorAll('.loc-list button')[1].click(); await tick();
+  ok(p._config.entity === 'weather.oslo', 'switched to oslo');
+  p.remove(); await new Promise(r => setTimeout(r, 200));
+  ok(p._config.entity === 'weather.oslo', 'detached card does not switch');
+  document.body.appendChild(p); await tick();
+  ok(p._config.entity === 'weather.paris', 'reattach past deadline returns home');
+  // no location_reset → stays
+  const q = new C();
+  q.setConfig({ entity: 'weather.home', locations: ['weather.oslo'] });
+  document.body.appendChild(q); q.hass = hass; await tick();
+  ok(q._config.entity === 'weather.home', 'no preferred flag → main entity');
+  q.shadowRoot.querySelector('ha-card').click(); await tick(); q.shadowRoot.querySelectorAll('.loc-list button')[1].click();
+  await new Promise(r => setTimeout(r, 200));
+  ok(q._config.entity === 'weather.oslo' && !q._returnTimer, 'without location_reset the pick stays');
+  // changing preferred in the editor moves an untapped card
+  const u = new C();
+  u.setConfig({ entity: 'weather.home', locations: ['weather.oslo'] });
+  u.setConfig({ entity: 'weather.home', locations: [{ entity: 'weather.oslo', preferred: true }] });
+  ok(u._config.entity === 'weather.oslo', 'untapped card follows new preferred');
+
+  // ---------- Editor ----------
+  const E = customElements.get('weather-mosaic-card-editor');
+  const ed = new E(); document.body.appendChild(ed);
+  let last = null; ed.addEventListener('config-changed', e => { last = e.detail.config; ed.setConfig(last); });
+  ed.setConfig({ entity: 'weather.home' }); ed.hass = hass;
+  const er = ed.shadowRoot;
+  ok(er.querySelectorAll('.loc-row').length === 0, 'editor: no rows initially');
+  er.getElementById('loc-add').click();
+  ok(JSON.stringify(last.locations) === '[{"entity":"weather.oslo"}]', 'add picks first unused entity: ' + JSON.stringify(last.locations));
+  er.getElementById('loc-add').click();
+  ok(last.locations.length === 2 && last.locations[1].entity === 'weather.paris', 'second add → paris');
+  const name = er.querySelector('.loc-row[data-idx="1"] input[data-field="name"]');
+  name.focus(); name.value = 'Paris'; name.dispatchEvent(new Event('input', { bubbles: true }));
+  ok(last.locations[1].name === 'Paris', 'name edit');
+  ok(er.querySelector('.loc-row[data-idx="1"] input[data-field="name"]') === name, 'row not rebuilt on edit (focus kept)');
+  const sel = er.querySelector('.loc-row[data-idx="0"] select');
+  sel.value = 'weather.paris'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+  ok(last.locations[0].entity === 'weather.paris', 'entity edit');
+  const tz = er.querySelector('.loc-row[data-idx="1"] input[data-field="timezone"]');
+  tz.value = 'Europe/Paris'; tz.dispatchEvent(new Event('input', { bubbles: true }));
+  tz.value = ''; tz.dispatchEvent(new Event('input', { bubbles: true }));
+  ok(!('timezone' in last.locations[1]), 'clearing a field removes the key');
+  ok(er.querySelector('.loc-sun').style.display === 'none', 'lat/lon hidden without sun_gaps');
+
+  ok(er.getElementById('loc-prefs').style.display === '', 'prefs shown with locations');
+  const ps = er.getElementById('loc-preferred');
+  ok([...ps.options].map(o => o.textContent).join('|') === 'Home (main entity)|Paris|Paris', 'preferred options: ' + [...ps.options].map(o => o.textContent));
+  ps.value = '2'; ps.dispatchEvent(new Event('change', { bubbles: true }));
+  ok(last.locations[1].preferred === true && !('preferred' in last.locations[0]), 'set preferred');
+  ps.value = '0'; ps.dispatchEvent(new Event('change', { bubbles: true }));
+  ok(!last.locations.some(l => 'preferred' in l), 'main entity preferred clears flags');
+  const rsel = er.getElementById('location_reset');
+  rsel.value = '5'; rsel.dispatchEvent(new Event('change', { bubbles: true }));
+  ok(last.location_reset === 5, 'location_reset set');
+  rsel.value = ''; rsel.dispatchEvent(new Event('change', { bubbles: true }));
+  ok(!('location_reset' in last), 'Never removes location_reset');
+  ed.setConfig({ ...last, location_reset: 7 });
+  ok(rsel.value === '7', 'custom YAML reset value shown');
+  ed.setConfig(last);
+  er.querySelectorAll('.loc-row .remove')[0].click();
+  ok(last.locations.length === 1 && last.locations[0].name === 'Paris', 'remove first');
+  er.querySelector('.loc-row .remove').click();
+  ok(!('locations' in last), 'removing last drops key');
+  ok(er.getElementById('loc-prefs').style.display === 'none', 'prefs hidden without locations');
+
+  out.push(fails ? `${fails} FAILED` : 'ALL PASSED');
+  document.getElementById('out').textContent = out.join('\n');
+})().catch(e => { document.getElementById('out').textContent = out.join('\n') + '\nERROR ' + e.stack; });
+</script></body></html>

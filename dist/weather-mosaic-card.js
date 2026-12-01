@@ -119,6 +119,15 @@ function sunTimes(date, lat, lon) {
 // exact location. [lat, lon], degrees; longitude east-positive.
 const TZ_COORDS = {"Africa/Abidjan":[5.32,-4.03],"Africa/Accra":[5.55,-0.22],"Africa/Addis_Ababa":[9.03,38.7],"Africa/Algiers":[36.78,3.05],"Africa/Asmara":[15.33,38.88],"Africa/Bamako":[12.65,-8.0],"Africa/Bangui":[4.37,18.58],"Africa/Banjul":[13.47,-16.65],"Africa/Bissau":[11.85,-15.58],"Africa/Blantyre":[-15.78,35.0],"Africa/Brazzaville":[-4.27,15.28],"Africa/Bujumbura":[-3.38,29.37],"Africa/Cairo":[30.05,31.25],"Africa/Casablanca":[33.65,-7.58],"Africa/Ceuta":[35.88,-5.32],"Africa/Conakry":[9.52,-13.72],"Africa/Dakar":[14.67,-17.43],"Africa/Dar_es_Salaam":[-6.8,39.28],"Africa/Djibouti":[11.6,43.15],"Africa/Douala":[4.05,9.7],"Africa/El_Aaiun":[27.15,-13.2],"Africa/Freetown":[8.5,-13.25],"Africa/Gaborone":[-24.65,25.92],"Africa/Harare":[-17.83,31.05],"Africa/Johannesburg":[-26.25,28.0],"Africa/Juba":[4.85,31.62],"Africa/Kampala":[0.32,32.42],"Africa/Khartoum":[15.6,32.53],"Africa/Kigali":[-1.95,30.07],"Africa/Kinshasa":[-4.3,15.3],"Africa/Lagos":[6.45,3.4],"Africa/Libreville":[0.38,9.45],"Africa/Lome":[6.13,1.22],"Africa/Luanda":[-8.8,13.23],"Africa/Lubumbashi":[-11.67,27.47],"Africa/Lusaka":[-15.42,28.28],"Africa/Malabo":[3.75,8.78],"Africa/Maputo":[-25.97,32.58],"Africa/Maseru":[-29.47,27.5],"Africa/Mbabane":[-26.3,31.1],"Africa/Mogadishu":[2.07,45.37],"Africa/Monrovia":[6.3,-10.78],"Africa/Nairobi":[-1.28,36.82],"Africa/Ndjamena":[12.12,15.05],"Africa/Niamey":[13.52,2.12],"Africa/Nouakchott":[18.1,-15.95],"Africa/Ouagadougou":[12.37,-1.52],"Africa/Porto-Novo":[6.48,2.62],"Africa/Sao_Tome":[0.33,6.73],"Africa/Tripoli":[32.9,13.18],"Africa/Tunis":[36.8,10.18],"Africa/Windhoek":[-22.57,17.1],"America/Adak":[51.88,-176.66],"America/Anchorage":[61.22,-149.9],"America/Anguilla":[18.2,-63.07],"America/Antigua":[17.05,-61.8],"America/Araguaina":[-7.2,-48.2],"America/Argentina/Buenos_Aires":[-34.6,-58.45],"America/Argentina/Catamarca":[-28.47,-65.78],"America/Argentina/Cordoba":[-31.4,-64.18],"America/Argentina/Jujuy":[-24.18,-65.3],"America/Argentina/La_Rioja":[-29.43,-66.85],"America/Argentina/Mendoza":[-32.88,-68.82],"America/Argentina/Rio_Gallegos":[-51.63,-69.22],"America/Argentina/Salta":[-24.78,-65.42],"America/Argentina/San_Juan":[-31.53,-68.52],"America/Argentina/San_Luis":[-33.32,-66.35],"America/Argentina/Tucuman":[-26.82,-65.22],"America/Argentina/Ushuaia":[-54.8,-68.3],"America/Aruba":[12.5,-69.97],"America/Asuncion":[-25.27,-57.67],"America/Atikokan":[48.76,-91.62],"America/Bahia":[-12.98,-38.52],"America/Bahia_Banderas":[20.8,-105.25],"America/Barbados":[13.1,-59.62],"America/Belem":[-1.45,-48.48],"America/Belize":[17.5,-88.2],"America/Blanc-Sablon":[51.42,-57.12],"America/Boa_Vista":[2.82,-60.67],"America/Bogota":[4.6,-74.08],"America/Boise":[43.61,-116.2],"America/Cambridge_Bay":[69.11,-105.05],"America/Campo_Grande":[-20.45,-54.62],"America/Cancun":[21.08,-86.77],"America/Caracas":[10.5,-66.93],"America/Cayenne":[4.93,-52.33],"America/Cayman":[19.3,-81.38],"America/Chicago":[41.85,-87.65],"America/Chihuahua":[28.63,-106.08],"America/Ciudad_Juarez":[31.73,-106.48],"America/Costa_Rica":[9.93,-84.08],"America/Coyhaique":[-45.57,-72.07],"America/Creston":[49.1,-116.52],"America/Cuiaba":[-15.58,-56.08],"America/Curacao":[12.18,-69.0],"America/Danmarkshavn":[76.77,-18.67],"America/Dawson":[64.07,-139.42],"America/Dawson_Creek":[55.77,-120.23],"America/Denver":[39.74,-104.98],"America/Detroit":[42.33,-83.05],"America/Dominica":[15.3,-61.4],"America/Edmonton":[53.55,-113.47],"America/Eirunepe":[-6.67,-69.87],"America/El_Salvador":[13.7,-89.2],"America/Fort_Nelson":[58.8,-122.7],"America/Fortaleza":[-3.72,-38.5],"America/Glace_Bay":[46.2,-59.95],"America/Goose_Bay":[53.33,-60.42],"America/Grand_Turk":[21.47,-71.13],"America/Grenada":[12.05,-61.75],"America/Guadeloupe":[16.23,-61.53],"America/Guatemala":[14.63,-90.52],"America/Guayaquil":[-2.17,-79.83],"America/Guyana":[6.8,-58.17],"America/Halifax":[44.65,-63.6],"America/Havana":[23.13,-82.37],"America/Hermosillo":[29.07,-110.97],"America/Indiana/Indianapolis":[39.77,-86.16],"America/Indiana/Knox":[41.3,-86.62],"America/Indiana/Marengo":[38.38,-86.34],"America/Indiana/Petersburg":[38.49,-87.28],"America/Indiana/Tell_City":[37.95,-86.76],"America/Indiana/Vevay":[38.75,-85.07],"America/Indiana/Vincennes":[38.68,-87.53],"America/Indiana/Winamac":[41.05,-86.6],"America/Inuvik":[68.35,-133.72],"America/Iqaluit":[63.73,-68.47],"America/Jamaica":[17.97,-76.79],"America/Juneau":[58.3,-134.42],"America/Kentucky/Louisville":[38.25,-85.76],"America/Kentucky/Monticello":[36.83,-84.85],"America/Kralendijk":[12.15,-68.28],"America/La_Paz":[-16.5,-68.15],"America/Lima":[-12.05,-77.05],"America/Los_Angeles":[34.05,-118.24],"America/Lower_Princes":[18.05,-63.05],"America/Maceio":[-9.67,-35.72],"America/Managua":[12.15,-86.28],"America/Manaus":[-3.13,-60.02],"America/Marigot":[18.07,-63.08],"America/Martinique":[14.6,-61.08],"America/Matamoros":[25.83,-97.5],"America/Mazatlan":[23.22,-106.42],"America/Menominee":[45.11,-87.61],"America/Merida":[20.97,-89.62],"America/Metlakatla":[55.13,-131.58],"America/Mexico_City":[19.4,-99.15],"America/Miquelon":[47.05,-56.33],"America/Moncton":[46.1,-64.78],"America/Monterrey":[25.67,-100.32],"America/Montevideo":[-34.91,-56.21],"America/Montserrat":[16.72,-62.22],"America/Nassau":[25.08,-77.35],"America/New_York":[40.71,-74.01],"America/Nome":[64.5,-165.41],"America/Noronha":[-3.85,-32.42],"America/North_Dakota/Beulah":[47.26,-101.78],"America/North_Dakota/Center":[47.12,-101.3],"America/North_Dakota/New_Salem":[46.84,-101.41],"America/Nuuk":[64.18,-51.73],"America/Ojinaga":[29.57,-104.42],"America/Panama":[8.97,-79.53],"America/Paramaribo":[5.83,-55.17],"America/Phoenix":[33.45,-112.07],"America/Port-au-Prince":[18.53,-72.33],"America/Port_of_Spain":[10.65,-61.52],"America/Porto_Velho":[-8.77,-63.9],"America/Puerto_Rico":[18.47,-66.11],"America/Punta_Arenas":[-53.15,-70.92],"America/Rankin_Inlet":[62.82,-92.08],"America/Recife":[-8.05,-34.9],"America/Regina":[50.4,-104.65],"America/Resolute":[74.7,-94.83],"America/Rio_Branco":[-9.97,-67.8],"America/Santarem":[-2.43,-54.87],"America/Santiago":[-33.45,-70.67],"America/Santo_Domingo":[18.47,-69.9],"America/Sao_Paulo":[-23.53,-46.62],"America/Scoresbysund":[70.48,-21.97],"America/Sitka":[57.18,-135.3],"America/St_Barthelemy":[17.88,-62.85],"America/St_Johns":[47.57,-52.72],"America/St_Kitts":[17.3,-62.72],"America/St_Lucia":[14.02,-61.0],"America/St_Thomas":[18.35,-64.93],"America/St_Vincent":[13.15,-61.23],"America/Swift_Current":[50.28,-107.83],"America/Tegucigalpa":[14.1,-87.22],"America/Thule":[76.57,-68.78],"America/Tijuana":[32.53,-117.02],"America/Toronto":[43.65,-79.38],"America/Tortola":[18.45,-64.62],"America/Vancouver":[49.27,-123.12],"America/Whitehorse":[60.72,-135.05],"America/Winnipeg":[49.88,-97.15],"America/Yakutat":[59.55,-139.73],"Antarctica/Casey":[-66.28,110.52],"Antarctica/Davis":[-68.58,77.97],"Antarctica/DumontDUrville":[-66.67,140.02],"Antarctica/Macquarie":[-54.5,158.95],"Antarctica/Mawson":[-67.6,62.88],"Antarctica/McMurdo":[-77.83,166.6],"Antarctica/Palmer":[-64.8,-64.1],"Antarctica/Rothera":[-67.57,-68.13],"Antarctica/Syowa":[-69.01,39.59],"Antarctica/Troll":[-72.01,2.53],"Antarctica/Vostok":[-78.4,106.9],"Arctic/Longyearbyen":[78.0,16.0],"Asia/Aden":[12.75,45.2],"Asia/Almaty":[43.25,76.95],"Asia/Amman":[31.95,35.93],"Asia/Anadyr":[64.75,177.48],"Asia/Aqtau":[44.52,50.27],"Asia/Aqtobe":[50.28,57.17],"Asia/Ashgabat":[37.95,58.38],"Asia/Atyrau":[47.12,51.93],"Asia/Baghdad":[33.35,44.42],"Asia/Bahrain":[26.38,50.58],"Asia/Baku":[40.38,49.85],"Asia/Bangkok":[13.75,100.52],"Asia/Barnaul":[53.37,83.75],"Asia/Beirut":[33.88,35.5],"Asia/Bishkek":[42.9,74.6],"Asia/Brunei":[4.93,114.92],"Asia/Chita":[52.05,113.47],"Asia/Colombo":[6.93,79.85],"Asia/Damascus":[33.5,36.3],"Asia/Dhaka":[23.72,90.42],"Asia/Dili":[-8.55,125.58],"Asia/Dubai":[25.3,55.3],"Asia/Dushanbe":[38.58,68.8],"Asia/Famagusta":[35.12,33.95],"Asia/Gaza":[31.5,34.47],"Asia/Hebron":[31.53,35.09],"Asia/Ho_Chi_Minh":[10.75,106.67],"Asia/Hong_Kong":[22.28,114.15],"Asia/Hovd":[48.02,91.65],"Asia/Irkutsk":[52.27,104.33],"Asia/Jakarta":[-6.17,106.8],"Asia/Jayapura":[-2.53,140.7],"Asia/Jerusalem":[31.78,35.22],"Asia/Kabul":[34.52,69.2],"Asia/Kamchatka":[53.02,158.65],"Asia/Karachi":[24.87,67.05],"Asia/Kathmandu":[27.72,85.32],"Asia/Khandyga":[62.66,135.55],"Asia/Kolkata":[22.53,88.37],"Asia/Krasnoyarsk":[56.02,92.83],"Asia/Kuala_Lumpur":[3.17,101.7],"Asia/Kuching":[1.55,110.33],"Asia/Kuwait":[29.33,47.98],"Asia/Macau":[22.2,113.54],"Asia/Magadan":[59.57,150.8],"Asia/Makassar":[-5.12,119.4],"Asia/Manila":[14.59,120.97],"Asia/Muscat":[23.6,58.58],"Asia/Nicosia":[35.17,33.37],"Asia/Novokuznetsk":[53.75,87.12],"Asia/Novosibirsk":[55.03,82.92],"Asia/Omsk":[55.0,73.4],"Asia/Oral":[51.22,51.35],"Asia/Phnom_Penh":[11.55,104.92],"Asia/Pontianak":[-0.03,109.33],"Asia/Pyongyang":[39.02,125.75],"Asia/Qatar":[25.28,51.53],"Asia/Qostanay":[53.2,63.62],"Asia/Qyzylorda":[44.8,65.47],"Asia/Riyadh":[24.63,46.72],"Asia/Sakhalin":[46.97,142.7],"Asia/Samarkand":[39.67,66.8],"Asia/Seoul":[37.55,126.97],"Asia/Shanghai":[31.23,121.47],"Asia/Singapore":[1.28,103.85],"Asia/Srednekolymsk":[67.47,153.72],"Asia/Taipei":[25.05,121.5],"Asia/Tashkent":[41.33,69.3],"Asia/Tbilisi":[41.72,44.82],"Asia/Tehran":[35.67,51.43],"Asia/Thimphu":[27.47,89.65],"Asia/Tokyo":[35.65,139.74],"Asia/Tomsk":[56.5,84.97],"Asia/Ulaanbaatar":[47.92,106.88],"Asia/Urumqi":[43.8,87.58],"Asia/Ust-Nera":[64.56,143.23],"Asia/Vientiane":[17.97,102.6],"Asia/Vladivostok":[43.17,131.93],"Asia/Yakutsk":[62.0,129.67],"Asia/Yangon":[16.78,96.17],"Asia/Yekaterinburg":[56.85,60.6],"Asia/Yerevan":[40.18,44.5],"Atlantic/Azores":[37.73,-25.67],"Atlantic/Bermuda":[32.28,-64.77],"Atlantic/Canary":[28.1,-15.4],"Atlantic/Cape_Verde":[14.92,-23.52],"Atlantic/Faroe":[62.02,-6.77],"Atlantic/Madeira":[32.63,-16.9],"Atlantic/Reykjavik":[64.15,-21.85],"Atlantic/South_Georgia":[-54.27,-36.53],"Atlantic/St_Helena":[-15.92,-5.7],"Atlantic/Stanley":[-51.7,-57.85],"Australia/Adelaide":[-34.92,138.58],"Australia/Brisbane":[-27.47,153.03],"Australia/Broken_Hill":[-31.95,141.45],"Australia/Darwin":[-12.47,130.83],"Australia/Eucla":[-31.72,128.87],"Australia/Hobart":[-42.88,147.32],"Australia/Lindeman":[-20.27,149.0],"Australia/Lord_Howe":[-31.55,159.08],"Australia/Melbourne":[-37.82,144.97],"Australia/Perth":[-31.95,115.85],"Australia/Sydney":[-33.87,151.22],"Europe/Amsterdam":[52.37,4.9],"Europe/Andorra":[42.5,1.52],"Europe/Astrakhan":[46.35,48.05],"Europe/Athens":[37.97,23.72],"Europe/Belgrade":[44.83,20.5],"Europe/Berlin":[52.5,13.37],"Europe/Bratislava":[48.15,17.12],"Europe/Brussels":[50.83,4.33],"Europe/Bucharest":[44.43,26.1],"Europe/Budapest":[47.5,19.08],"Europe/Busingen":[47.7,8.68],"Europe/Chisinau":[47.0,28.83],"Europe/Copenhagen":[55.67,12.58],"Europe/Dublin":[53.33,-6.25],"Europe/Gibraltar":[36.13,-5.35],"Europe/Guernsey":[49.45,-2.54],"Europe/Helsinki":[60.17,24.97],"Europe/Isle_of_Man":[54.15,-4.47],"Europe/Istanbul":[41.02,28.97],"Europe/Jersey":[49.18,-2.11],"Europe/Kaliningrad":[54.72,20.5],"Europe/Kirov":[58.6,49.65],"Europe/Kyiv":[50.43,30.52],"Europe/Lisbon":[38.72,-9.13],"Europe/Ljubljana":[46.05,14.52],"Europe/London":[51.51,-0.13],"Europe/Luxembourg":[49.6,6.15],"Europe/Madrid":[40.4,-3.68],"Europe/Malta":[35.9,14.52],"Europe/Mariehamn":[60.1,19.95],"Europe/Minsk":[53.9,27.57],"Europe/Monaco":[43.7,7.38],"Europe/Moscow":[55.76,37.62],"Europe/Oslo":[59.92,10.75],"Europe/Paris":[48.87,2.33],"Europe/Podgorica":[42.43,19.27],"Europe/Prague":[50.08,14.43],"Europe/Riga":[56.95,24.1],"Europe/Rome":[41.9,12.48],"Europe/Samara":[53.2,50.15],"Europe/San_Marino":[43.92,12.47],"Europe/Sarajevo":[43.87,18.42],"Europe/Saratov":[51.57,46.03],"Europe/Simferopol":[44.95,34.1],"Europe/Skopje":[41.98,21.43],"Europe/Sofia":[42.68,23.32],"Europe/Stockholm":[59.33,18.05],"Europe/Tallinn":[59.42,24.75],"Europe/Tirane":[41.33,19.83],"Europe/Ulyanovsk":[54.33,48.4],"Europe/Vaduz":[47.15,9.52],"Europe/Vatican":[41.9,12.45],"Europe/Vienna":[48.22,16.33],"Europe/Vilnius":[54.68,25.32],"Europe/Volgograd":[48.73,44.42],"Europe/Warsaw":[52.25,21.0],"Europe/Zagreb":[45.8,15.97],"Europe/Zurich":[47.38,8.53],"Indian/Antananarivo":[-18.92,47.52],"Indian/Chagos":[-7.33,72.42],"Indian/Christmas":[-10.42,105.72],"Indian/Cocos":[-12.17,96.92],"Indian/Comoro":[-11.68,43.27],"Indian/Kerguelen":[-49.35,70.22],"Indian/Mahe":[-4.67,55.47],"Indian/Maldives":[4.17,73.5],"Indian/Mauritius":[-20.17,57.5],"Indian/Mayotte":[-12.78,45.23],"Indian/Reunion":[-20.87,55.47],"Pacific/Apia":[-13.83,-171.73],"Pacific/Auckland":[-36.87,174.77],"Pacific/Bougainville":[-6.22,155.57],"Pacific/Chatham":[-43.95,-176.55],"Pacific/Chuuk":[7.42,151.78],"Pacific/Easter":[-27.15,-109.43],"Pacific/Efate":[-17.67,168.42],"Pacific/Fakaofo":[-9.37,-171.23],"Pacific/Fiji":[-18.13,178.42],"Pacific/Funafuti":[-8.52,179.22],"Pacific/Galapagos":[-0.9,-89.6],"Pacific/Gambier":[-23.13,-134.95],"Pacific/Guadalcanal":[-9.53,160.2],"Pacific/Guam":[13.47,144.75],"Pacific/Honolulu":[21.31,-157.86],"Pacific/Kanton":[-2.78,-171.72],"Pacific/Kiritimati":[1.87,-157.33],"Pacific/Kosrae":[5.32,162.98],"Pacific/Kwajalein":[9.08,167.33],"Pacific/Majuro":[7.15,171.2],"Pacific/Marquesas":[-9.0,-139.5],"Pacific/Midway":[28.22,-177.37],"Pacific/Nauru":[-0.52,166.92],"Pacific/Niue":[-19.02,-169.92],"Pacific/Norfolk":[-29.05,167.97],"Pacific/Noumea":[-22.27,166.45],"Pacific/Pago_Pago":[-14.27,-170.7],"Pacific/Palau":[7.33,134.48],"Pacific/Pitcairn":[-25.07,-130.08],"Pacific/Pohnpei":[6.97,158.22],"Pacific/Port_Moresby":[-9.5,147.17],"Pacific/Rarotonga":[-21.23,-159.77],"Pacific/Saipan":[15.2,145.75],"Pacific/Tahiti":[-17.53,-149.57],"Pacific/Tarawa":[1.42,173.0],"Pacific/Tongatapu":[-21.13,-175.2],"Pacific/Wake":[19.28,166.62],"Pacific/Wallis":[-13.3,-176.17]};
 
+// "weather.new_york" -> "New York": the fallback display name for an entity.
+const entityName = (id) => (id || '').replace(/^weather\./, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+// Keys that belong to a location rather than to the card as a whole. When the
+// viewer switches to one of the `locations`, these are taken from that entry
+// (unset ones stay unset, so e.g. a home `temperature_entity` or `latitude`
+// never leaks onto a remote location); every other key is shared.
+const LOCATION_KEYS = ['entity', 'timezone', 'latitude', 'longitude', 'temperature_entity', 'sunrise', 'sunset'];
+
 class WeatherMosaicCard extends HTMLElement {
 
   // -------------------------------------------------------------------------
@@ -161,8 +170,23 @@ class WeatherMosaicCard extends HTMLElement {
         throw new Error('weather-mosaic-card: "entity" must be a weather entity, e.g. weather.home');
       }
     }
+    // Extra locations the viewer can switch to by tapping the card. Each entry
+    // is a weather entity id, or an object with `entity` plus optional `name`,
+    // `timezone`, `latitude`, `longitude`, `temperature_entity`.
+    const locs = config?.locations;
+    if (locs != null) {
+      if (!Array.isArray(locs)) {
+        throw new Error('weather-mosaic-card: "locations" must be a list');
+      }
+      locs.forEach((l, i) => {
+        const e = typeof l === 'string' ? l : l?.entity;
+        if (typeof e !== 'string' || !e.startsWith('weather.')) {
+          throw new Error(`weather-mosaic-card: locations[${i + 1}] needs a weather entity, e.g. weather.paris`);
+        }
+      });
+    }
 
-    this._config = {
+    this._baseConfig = {
       entity: 'weather.pirateweather',
       temperature_unit: 'F',
       layout: 'grid',
@@ -170,15 +194,96 @@ class WeatherMosaicCard extends HTMLElement {
       time_format: '12',
       ...config,
     };
+    // Open on the preferred location. Once the viewer has picked one by
+    // tapping, keep it across editor tweaks unless the list shrank underneath
+    // it (the return timer brings it back to the preferred one).
+    if (!this._userPicked || !(this._locIndex < this._locationEntries().length)) {
+      this._userPicked = false;
+      this._locIndex = this._preferredIndex();
+    }
+    this._config = this._configForLocation(this._locIndex);
 
     // Parse the optional custom color scale (advanced YAML). Invalid or missing
     // input yields null, so _tempToColor falls back to the named color_scale.
-    this._customStops = this._parseCustomScale(this._config.custom_color_scale);
+    this._customStops = this._parseCustomScale(
+      this._config.custom_color_scale, this._config.custom_color_scale_unit);
 
     // Parse the optional custom precipitation-symbol rules (advanced YAML).
     // Null → _precipSymbol uses the built-in default (- / *).
     this._precipRules = this._parsePrecipRules(this._config.precipitation_symbols);
 
+    this._applyConfig();
+    this._scheduleReturn();
+  }
+
+  // Index into _locationEntries() of the location flagged `preferred: true`,
+  // else 0 (the top-level entity).
+  _preferredIndex() {
+    const i = this._locationEntries().findIndex((l, j) => j > 0 && l.preferred === true);
+    return i > 0 ? i : 0;
+  }
+
+  // `location_reset` minutes → ms, or 0 when the card should stay where the
+  // viewer left it.
+  _resetMs() {
+    const m = parseFloat(this._baseConfig?.location_reset);
+    return Number.isFinite(m) && m > 0 ? m * 60000 : 0;
+  }
+
+  // After a tap moves the card off its preferred location, return to it once
+  // `location_reset` minutes have passed. Measured from the moment of the
+  // pick, so a card that was detached meanwhile (view switch) still returns
+  // on time when it comes back.
+  _scheduleReturn() {
+    if (this._returnTimer) { clearTimeout(this._returnTimer); this._returnTimer = null; }
+    const ms = this._resetMs();
+    if (!ms || !this._userPicked || this._locIndex === this._preferredIndex()) return;
+    const remaining = ms - (Date.now() - this._pickedAt);
+    const goHome = () => {
+      this._returnTimer = null;
+      this._closeMenu();
+      this._selectLocation(this._preferredIndex());
+      this._userPicked = false;
+    };
+    if (remaining <= 0) { goHome(); return; }
+    this._returnTimer = setTimeout(goHome, remaining);
+  }
+
+  // The primary location (top-level config) followed by any `locations`,
+  // normalized to objects that each carry a display `name`.
+  _locationEntries() {
+    const b = this._baseConfig || {};
+    const extra = Array.isArray(b.locations)
+      ? b.locations.map(l => (typeof l === 'string' ? { entity: l } : { ...l }))
+      : [];
+    return [
+      { entity: b.entity, name: b.title || entityName(b.entity) },
+      ...extra.map(l => ({ ...l, name: (l.name != null && String(l.name).trim()) || entityName(l.entity) })),
+    ];
+  }
+
+  // The effective config for location `i`: the shared card settings with that
+  // location's own keys swapped in. Location 0 is the top-level config as-is.
+  _configForLocation(i) {
+    const b = this._baseConfig;
+    if (!i) return b;
+    const loc = this._locationEntries()[i];
+    const cfg = { ...b, title: loc.name };
+    for (const k of LOCATION_KEYS) cfg[k] = loc[k];
+    return cfg;
+  }
+
+  _selectLocation(i) {
+    if (i === this._locIndex || !(i >= 0 && i < this._locationEntries().length)) return;
+    this._locIndex = i;
+    this._config = this._configForLocation(i);
+    this._warnedSunCoords = false;
+    this._applyConfig();
+  }
+
+  // Bring the DOM and the forecast subscription in line with `this._config`.
+  // Shared by setConfig and by switching location.
+  _applyConfig() {
     // Build the DOM immediately so the card renders even before `hass` is set
     // (e.g. in the card picker / editor preview), instead of showing a spinner.
     if (!this.shadowRoot) this._build();
@@ -194,7 +299,15 @@ class WeatherMosaicCard extends HTMLElement {
       this._haveForecast = false;
       this._lastForecast = null;
       if (this._errorTimer) { clearTimeout(this._errorTimer); this._errorTimer = null; }
+      // Blank the old location's grid so it never sits under the new title
+      // while the new forecast is on its way.
+      const g = this.shadowRoot.getElementById('grid');
+      if (g) g.innerHTML = '';
     }
+
+    const switchable = this._locationEntries().length > 1;
+    this.shadowRoot.querySelector('ha-card')?.classList.toggle('switchable', switchable);
+    if (!switchable) this._closeMenu();
 
     if (this._hass && !this._unsubForecast) {
       this._subscribeForecast();
@@ -203,11 +316,49 @@ class WeatherMosaicCard extends HTMLElement {
     }
   }
 
+  // -------------------------------------------------------------------------
+  // Location menu: tapping a card that has `locations` lists them all
+  // -------------------------------------------------------------------------
+  _onCardClick(e) {
+    if (this._locationEntries().length < 2) return;
+    const btn = e.target.closest?.('button[data-loc]');
+    if (btn) {
+      this._selectLocation(parseInt(btn.dataset.loc, 10));
+      this._userPicked = true;
+      this._pickedAt = Date.now();
+      this._scheduleReturn();
+      this._closeMenu();
+      return;
+    }
+    const menu = this.shadowRoot.getElementById('loc-menu');
+    if (menu.hidden) this._openMenu(); else this._closeMenu();
+  }
+
+  _openMenu() {
+    const menu = this.shadowRoot.getElementById('loc-menu');
+    const list = menu.querySelector('.loc-list');
+    list.textContent = '';
+    this._locationEntries().forEach((loc, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.loc = String(i);
+      b.textContent = loc.name;   // textContent: names come from user config
+      if (i === (this._locIndex || 0)) { b.classList.add('active'); b.setAttribute('aria-current', 'true'); }
+      list.appendChild(b);
+    });
+    menu.hidden = false;
+    list.querySelector('.active')?.focus({ preventScroll: true });
+  }
+
+  _closeMenu() {
+    const menu = this.shadowRoot?.getElementById('loc-menu');
+    if (menu) menu.hidden = true;
+  }
+
   _updateTitle() {
     const el = this.shadowRoot?.getElementById('card-title');
     if (!el) return;
-    const title = this._config?.title
-      ?? (this._config?.entity || '').replace(/^weather\./, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const title = this._config?.title ?? entityName(this._config?.entity);
     el.textContent = title || '';
     this._updateHeaderVisibility();
   }
@@ -278,6 +429,7 @@ class WeatherMosaicCard extends HTMLElement {
   }
 
   connectedCallback() {
+    if (this._config) this._scheduleReturn();
     // disconnectedCallback tears the ResizeObserver down; recreate it if the
     // card is moved/re-attached in the DOM (e.g. dashboard layout edits).
     if (!this._ro && this.shadowRoot) {
@@ -290,6 +442,7 @@ class WeatherMosaicCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    if (this._returnTimer) { clearTimeout(this._returnTimer); this._returnTimer = null; }
     this._unsubscribeForecast();
     if (this._errorTimer) { clearTimeout(this._errorTimer); this._errorTimer = null; }
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
@@ -419,6 +572,7 @@ class WeatherMosaicCard extends HTMLElement {
       <style>
         :host { display: block; }
         ha-card {
+          position: relative;
           padding: 0px 14px 14px 14px;
           background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
           color: var(--primary-text-color, #ffffff);
@@ -491,7 +645,43 @@ class WeatherMosaicCard extends HTMLElement {
           flex-shrink: 0;
           text-align: right;
         }
-
+        ha-card.switchable { cursor: pointer; }
+        .loc-menu {
+          position: absolute;
+          inset: 0;
+          z-index: 2;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 12px;
+          box-sizing: border-box;
+          border-radius: inherit;
+          background: rgba(0, 0, 0, 0.55);
+          backdrop-filter: blur(3px);
+          -webkit-backdrop-filter: blur(3px);
+        }
+        .loc-menu[hidden] { display: none; }
+        .loc-list {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          align-content: center;
+          gap: 8px;
+          max-height: 100%;
+          overflow-y: auto;
+        }
+        .loc-list button {
+          font: inherit;
+          font-size: var(--label-fs, 14px);
+          min-height: 40px;
+          padding: 8px 18px;
+          border-radius: 20px;
+          border: 2px solid var(--divider-color, rgba(255,255,255,0.25));
+          background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+          color: var(--primary-text-color, #ffffff);
+          cursor: pointer;
+        }
+        .loc-list button.active { border-color: var(--primary-color, #03a9f4); font-weight: 600; }
       </style>
       <ha-card>
         <div class="card-header">
@@ -499,8 +689,14 @@ class WeatherMosaicCard extends HTMLElement {
           <span id="card-current" class="card-current"></span>
         </div>
         <div class="grid-wrap"><div id="grid" class="mosaic-grid"></div></div>
-
+        <div id="loc-menu" class="loc-menu" hidden role="dialog" aria-label="Choose location">
+          <div class="loc-list"></div>
+        </div>
       </ha-card>`;
+
+    const card = this.shadowRoot.querySelector('ha-card');
+    card.addEventListener('click', (e) => this._onCardClick(e));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Escape') this._closeMenu(); });
 
     this._ro = new ResizeObserver(() => this._onResize());
     this._ro.observe(this);
@@ -554,12 +750,21 @@ class WeatherMosaicCard extends HTMLElement {
   // Parse the optional `custom_color_scale` (advanced YAML) into ascending
   // [temp, [r,g,b]] stops. Returns null unless at least two stops are valid,
   // so callers can fall back to a built-in scale.
-  _parseCustomScale(raw) {
+  //
+  // Stops are in °F unless `custom_color_scale_unit: C` is set, in which case
+  // they are converted to °F here, so everything downstream (_tempToColor,
+  // interpolation, labels) keeps working in °F untouched. This is deliberately
+  // an explicit opt-in and NOT inferred from `temperature_unit`: that would
+  // silently reinterpret existing °F scales on °C-display cards and turn the
+  // whole grid one cold color (the issue #3 symptom by another route).
+  _parseCustomScale(raw, unit) {
     if (!Array.isArray(raw)) return null;
+    const inC = typeof unit === 'string' && unit.trim().replace(/^°/, '').toUpperCase() === 'C';
     const stops = [];
     for (const item of raw) {
       if (!Array.isArray(item) || item.length < 2) continue;
-      const temp = parseFloat(item[0]);
+      const t    = parseFloat(item[0]);
+      const temp = inC ? t * 9 / 5 + 32 : t;
       const rgb  = this._parseColor(item[1]);
       if (Number.isFinite(temp) && rgb) stops.push([temp, rgb]);
     }
@@ -1224,6 +1429,13 @@ class WeatherMosaicCardEditor extends HTMLElement {
     this._hass = hass;
     this._populateEntitySelect();
     this._populateTempEntitySelect();
+    this._renderLocations();
+  }
+
+  _weatherEntities() {
+    return this._hass
+      ? Object.keys(this._hass.states).filter(id => id.startsWith('weather.')).sort()
+      : [];
   }
 
   _populateEntitySelect() {
@@ -1299,6 +1511,30 @@ class WeatherMosaicCardEditor extends HTMLElement {
           text-decoration: none;
         }
         .docs a:hover { text-decoration: underline; }
+        input.txt {
+          width: 100%; padding: 8px; box-sizing: border-box; font-size: 1rem;
+          border: 1px solid var(--divider-color, #ccc); border-radius: 4px;
+          background: var(--card-background-color, #fff); color: var(--primary-text-color, #000);
+        }
+        .loc-box {
+          display: flex; flex-direction: column; gap: 12px; padding: 12px;
+          border: 1px solid var(--divider-color, #ccc); border-radius: 6px;
+        }
+        .loc-head { display: flex; align-items: center; justify-content: space-between; }
+        .loc-head span { font-size: 1rem; color: var(--primary-text-color, #000); }
+        .loc-hint { font-size: 0.8rem; line-height: 1.5; color: var(--secondary-text-color, #888); }
+        .loc-row {
+          display: flex; flex-direction: column; gap: 8px; padding-top: 12px;
+          border-top: 1px solid var(--divider-color, #ccc);
+        }
+        .loc-pair { display: flex; gap: 8px; }
+        .loc-pair > * { flex: 1; min-width: 0; }
+        .loc-btn {
+          font: inherit; font-size: 0.85rem; padding: 6px 12px; cursor: pointer;
+          border: 1px solid var(--divider-color, #ccc); border-radius: 4px;
+          background: transparent; color: var(--primary-color, #03a9f4);
+        }
+        .loc-btn.remove { align-self: flex-end; color: var(--error-color, #db4437); }
       </style>
       <div class="form">
         <div>
@@ -1382,6 +1618,27 @@ class WeatherMosaicCardEditor extends HTMLElement {
             </div>
           </div>
         </div>
+        <div class="loc-box">
+          <div class="loc-head">
+            <span>Other Locations</span>
+            <button id="loc-add" type="button" class="loc-btn">+ Add location</button>
+          </div>
+          <div class="loc-hint">Add locations to switch between them: tap the card to pick one.</div>
+          <div id="loc-rows"></div>
+          <div id="loc-prefs" class="loc-pair" style="display:none;">
+            <div>
+              <label>Preferred location</label>
+              <select id="loc-preferred"></select>
+            </div>
+            <div>
+              <label>Return to preferred after</label>
+              <select id="location_reset">
+                <option value="">Never (stay)</option>
+                ${[1, 2, 5, 10, 15, 30, 60].map(m => `<option value="${m}">${m} min</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
         <div>
           <label>Days to show</label>
           <select id="days">
@@ -1389,7 +1646,7 @@ class WeatherMosaicCardEditor extends HTMLElement {
           </select>
         </div>
         <div class="docs">
-          Further options — your own precipitation symbols, hour-label
+          Further options — your own color scale (in °F or °C), precipitation symbols, hour-label
           placement, sunrise/sunset gap width and font size — are available in YAML.
           <a href="https://github.com/whalleyms/weather-mosaic-card#advanced-yaml-options"
              target="_blank" rel="noopener noreferrer">Advanced options &amp; documentation ↗</a>
@@ -1424,6 +1681,128 @@ class WeatherMosaicCardEditor extends HTMLElement {
     this.shadowRoot.getElementById('sun_gaps').addEventListener('change', () => {
       this._toggleSunFields();
     });
+
+    this.shadowRoot.getElementById('loc-add').addEventListener('click', () => {
+      const used = new Set([this._config.entity, ...this._locations().map(l => l.entity)]);
+      const all = this._weatherEntities();
+      const entity = all.find(id => !used.has(id)) || all[0] || 'weather.home';
+      this._changed('locations', [...this._locations(), { entity }]);
+    });
+
+    // One delegated listener per event for every location row, so rows can be
+    // rebuilt freely without re-wiring.
+    const rows = this.shadowRoot.getElementById('loc-rows');
+    const onEdit = (e) => {
+      const f = e.target.dataset?.field;
+      const i = parseInt(e.target.closest('.loc-row')?.dataset.idx, 10);
+      if (f && Number.isInteger(i)) this._changedLocation(i, f, e.target.value.trim());
+    };
+    rows.addEventListener('input', (e) => { if (e.target.tagName === 'INPUT') onEdit(e); });
+    rows.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') onEdit(e); });
+    this.shadowRoot.getElementById('loc-preferred').addEventListener('change', (e) => {
+      const p = parseInt(e.target.value, 10);   // 0 = the main entity
+      const locs = this._locations().map((l, j) => {
+        const n = { ...l };
+        if (j + 1 === p) n.preferred = true; else delete n.preferred;
+        return n;
+      });
+      this._changed('locations', locs);
+    });
+    this.shadowRoot.getElementById('location_reset').addEventListener('change', (e) => {
+      this._changed('location_reset', e.target.value === '' ? '' : Number(e.target.value));
+    });
+    rows.addEventListener('click', (e) => {
+      if (!e.target.classList?.contains('remove')) return;
+      const i = parseInt(e.target.closest('.loc-row').dataset.idx, 10);
+      const next = this._locations().filter((_, j) => j !== i);
+      this._changed('locations', next.length ? next : undefined);
+    });
+  }
+
+  // The configured extra locations as objects (YAML may use bare entity ids).
+  _locations() {
+    const l = this._config?.locations;
+    return Array.isArray(l) ? l.map(x => (typeof x === 'string' ? { entity: x } : { ...x })) : [];
+  }
+
+  _changedLocation(i, field, value) {
+    const locs = this._locations();
+    if (!locs[i]) return;
+    if (value === '') delete locs[i][field]; else locs[i][field] = value;
+    this._changed('locations', locs);
+  }
+
+  // Rows are rebuilt only when their number changes (or entity options arrive);
+  // otherwise values are updated in place so typing never loses focus.
+  _renderLocations() {
+    const rows = this.shadowRoot?.getElementById('loc-rows');
+    if (!rows || !this._config) return;
+    const locs = this._locations();
+    const ents = this._weatherEntities();
+    const sig = `${locs.length}|${ents.join(',')}`;
+    if (rows.dataset.sig !== sig) {
+      rows.dataset.sig = sig;
+      rows.textContent = '';
+      const esc = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      locs.forEach((loc, i) => {
+        const opts = [...new Set([...ents, loc.entity].filter(Boolean))].sort()
+          .map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join('');
+        const row = document.createElement('div');
+        row.className = 'loc-row';
+        row.dataset.idx = String(i);
+        row.innerHTML = `
+          <div class="loc-pair">
+            <div><label>Weather Entity</label><select data-field="entity">${opts}</select></div>
+            <div><label>Name</label><input class="txt" data-field="name" type="text" /></div>
+          </div>
+          <div><label>Timezone (IANA, e.g. Europe/Paris)</label>
+            <input class="txt" data-field="timezone" type="text" placeholder="From the entity, else this browser" /></div>
+          <div class="loc-pair loc-sun">
+            <div><label>Latitude</label><input class="txt" data-field="latitude" type="text" inputmode="decimal" placeholder="auto" /></div>
+            <div><label>Longitude</label><input class="txt" data-field="longitude" type="text" inputmode="decimal" placeholder="auto" /></div>
+          </div>
+          <button type="button" class="loc-btn remove">Remove</button>`;
+        rows.appendChild(row);
+      });
+    }
+    const active = this.shadowRoot.activeElement;
+    const showSun = !!this._config.sun_gaps;
+    rows.querySelectorAll('.loc-row').forEach((row, i) => {
+      const loc = locs[i] || {};
+      row.querySelectorAll('[data-field]').forEach(el => {
+        if (el === active) return;
+        const v = loc[el.dataset.field];
+        el.value = v != null ? String(v) : '';
+      });
+      row.querySelector('.loc-sun').style.display = showSun ? '' : 'none';
+    });
+
+    // Preferred-location and return-timer controls only matter with 2+ places.
+    const prefs = this.shadowRoot.getElementById('loc-prefs');
+    prefs.style.display = locs.length ? '' : 'none';
+    const pref = this.shadowRoot.getElementById('loc-preferred');
+    const nm = (id) => (id || '').replace(/^weather\./, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const names = [
+      this._config.title || nm(this._config.entity) || 'Main',
+      ...locs.map(l => (l.name && String(l.name).trim()) || nm(l.entity)),
+    ];
+    pref.textContent = '';
+    names.forEach((n, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = i === 0 ? `${n} (main entity)` : n;
+      pref.appendChild(o);
+    });
+    const pi = locs.findIndex(l => l.preferred === true);
+    pref.value = String(pi >= 0 ? pi + 1 : 0);
+    const rs = this.shadowRoot.getElementById('location_reset');
+    const rv = this._config.location_reset;
+    if (rv != null && rv !== '' && ![...rs.options].some(o => o.value === String(rv))) {
+      const o = document.createElement('option');   // keep a YAML-set custom value visible
+      o.value = String(rv); o.textContent = `${rv} min`;
+      rs.appendChild(o);
+    }
+    rs.value = rv != null ? String(rv) : '';
   }
 
   _toggleSunFields() {
@@ -1464,6 +1843,7 @@ class WeatherMosaicCardEditor extends HTMLElement {
     chk('interpolate', !!this._config.interpolate);
     chk('sun_gaps', !!this._config.sun_gaps);
     this._toggleSunFields();
+    this._renderLocations();
   }
 
   _changed(key, value) {

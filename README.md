@@ -128,6 +128,8 @@ These options are available in the card's visual editor:
 | `color_scale` | `mosaic` \| `blue_red` \| `turbo` \| `viridis` \| `inferno` \| `white_hot` \| `black_hot` | `mosaic` | Color scale used to encode temperature |
 | `interpolate` | boolean | `false` | Fill gaps in a **sparse** forecast. Some sources (e.g. Météo-France) give hourly data for the first day or two, then switch to 3-hourly and 6-hourly — which leaves the grid full of holes. With this on, the missing hours are filled by linear interpolation between the known points (temperature and precipitation probability), so the grid reads as a continuous whole. See [Sparse Forecasts](#sparse-forecasts). |
 | `sun_gaps` | boolean | `false` | Mark **sunrise and sunset** as thin vertical gaps on the grid, bracketing the daytime hours. See [Sunrise & Sunset Markers](#sunrise--sunset-markers). |
+| `locations` | list | _(unset)_ | Other places to switch to by tapping the card. See [Multiple Locations](#multiple-locations). |
+| `location_reset` | minutes | _(unset)_ | Go back to the preferred location this long after a tap switches away. Leave unset to stay put. |
 
 ### Advanced YAML Options
 
@@ -145,6 +147,7 @@ These options can be set in YAML. (`timezone`, `latitude` and `longitude` also a
 | `sun_labels` | boolean | _(matches `hours`)_ | _(with `sun_gaps`)_ Whether to print the exact sunrise/sunset **times** at the gaps. Defaults to following the hour labels; set `true` to show the times even when hour labels are off (`hours: none`), or `false` to keep the gaps unlabeled while hour labels stay on. |
 | `sunrise` / `sunset` | 0–23 | _(computed)_ | _(with `sun_gaps`)_ Force the sunrise/sunset hour directly, bypassing the coordinate calculation. Rarely needed. |
 | `custom_color_scale` | list | _(unset)_ | Define your own temperature→color stops, overriding `color_scale`. See [Custom Color Scale](#custom-color-scale). |
+| `custom_color_scale_unit` | `F` \| `C` | `F` | Unit the `custom_color_scale` stops are written in. |
 | `precipitation_symbols` | list | _(unset)_ | Define your own precipitation markers and the conditions they appear under. See [Custom Precipitation Symbols](#custom-precipitation-symbols). |
 
 ### Full Example
@@ -178,6 +181,55 @@ temperature_entity: sensor.outdoor_temperature
 ```
 
 The header then shows that sensor's reading, followed by the current condition from the weather entity. The sensor's own `unit_of_measurement` is respected, so a °C sensor is converted to match `temperature_unit`. The forecast grid is unaffected — it always uses the weather entity's hourly data. Leaving `temperature_entity` unset keeps the original behaviour.
+
+---
+
+## Multiple Locations
+
+One card can show several places. Add them under **Other Locations** in the visual editor, or as `locations` in YAML. Once a card has more than one location, **tap or click it** to open a list of locations, then pick one to switch to it. Tap outside the list, or press Esc, to close it without switching.
+
+```yaml
+type: custom:weather-mosaic-card
+entity: weather.home          # the first location in the list
+title: Home
+locations:
+  - entity: weather.paris
+    name: Paris
+    timezone: Europe/Paris
+  - entity: weather.tokyo
+    name: Tokyo
+    timezone: Asia/Tokyo
+    latitude: 35.68           # only needed with sun_gaps, to pin the exact spot
+    longitude: 139.69
+  - weather.oslo              # an entity id on its own works too
+```
+
+Each location can set its own:
+
+| Key | Description |
+|-----|-------------|
+| `entity` | **Required.** The location's weather entity. |
+| `name` | The name shown in the header and in the list. Defaults to the entity's name. |
+| `timezone` | IANA timezone of the location. **Set this for anywhere outside your own timezone**, or the hours will be shown in your local time. |
+| `latitude` / `longitude` | Coordinates for the sunrise/sunset markers (see [Sunrise & Sunset Markers](#sunrise--sunset-markers)). |
+| `temperature_entity` | A local sensor for that location's current temperature (YAML only). |
+| `preferred` | `true` to open the card on this location instead of the top-level `entity`. |
+
+Everything else (layout, color scale, days, units and so on) applies to every location. Each location's settings stay separate, so your home `timezone`, coordinates and `temperature_entity` are never used for another place. ### Preferred location and returning to it
+
+The card opens on the **preferred** location: the top-level `entity`, unless one of the `locations` has `preferred: true`. In the visual editor, choose it under **Preferred location**.
+
+A tap moves the card to another location until the dashboard is reloaded. On a wall display you may want it to go back by itself. Set `location_reset` to a number of minutes (**Return to preferred after** in the editor), and the card returns to the preferred location that long after each tap:
+
+```yaml
+location_reset: 5             # minutes
+locations:
+  - entity: weather.paris
+    name: Paris
+    timezone: Europe/Paris
+    preferred: true
+  - weather.oslo
+```
 
 ---
 
@@ -290,7 +342,20 @@ custom_color_scale:
 - You need at least **two** stops. Order doesn't matter — stops are sorted automatically.
 - Temperatures below your lowest stop take its color; above your highest, its color (no extrapolation).
 - When set, `custom_color_scale` **overrides** the named `color_scale`. If it's missing or malformed, the card silently falls back to `color_scale` (or `mosaic`).
-- Stops are matched against the same temperature values the built-in scales use — always **°F** — so define them in °F even if your weather entity reports °C (the card converts the forecast to °F before matching).
+- Stops are in **°F** by default. To write them in **°C**, add `custom_color_scale_unit: C`. This works whatever unit your weather entity reports, because the card converts the forecast before matching.
+
+```yaml
+type: custom:weather-mosaic-card
+entity: weather.home
+custom_color_scale_unit: C
+custom_color_scale:
+  - [-5, "#2b83ba"]
+  - [10, "#abdda4"]
+  - [20, "#ffffbf"]
+  - [32, "#d7191c"]
+```
+
+  `temperature_unit` doesn't change how the stops are read. It only sets the unit of the numbers shown on the card, so an existing °F scale keeps working when you switch the display to °C.
 
 ---
 
