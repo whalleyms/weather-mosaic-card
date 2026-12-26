@@ -153,10 +153,12 @@ class WeatherMosaicCard extends HTMLElement {
       // recovery can't stack duplicate subscriptions.
       const st    = hass?.states?.[this._config.entity];
       const ready = !!st && st.state !== 'unavailable' && st.state !== 'unknown';
-      if ((firstLoad || (ready && !this._prevReady)) && !this._subscribing) {
-        this._subscribeForecast();
-      }
-      this._prevReady = ready;
+      const recovered = !firstLoad && ready && !this._prevReady;
+      const busy = this._subscribing;
+      if ((firstLoad || recovered) && !busy) this._subscribeForecast();
+      // A recovery seen while a subscribe is in flight stays pending: that
+      // subscribe may have been sent before the entity was ready, and fail.
+      this._prevReady = ready && !(recovered && busy);
     }
   }
 
@@ -292,6 +294,7 @@ class WeatherMosaicCard extends HTMLElement {
 
     this._updateTitle();
     this._updateCurrent();
+    this._onResize();   // font_scale may have changed
 
     // If the editor changed the entity in place, drop the old subscription and
     // stale data so we resubscribe to the NEW entity instead of re-rendering the
@@ -309,6 +312,7 @@ class WeatherMosaicCard extends HTMLElement {
 
     const switchable = this._locationEntries().length > 1;
     this.shadowRoot.querySelector('ha-card')?.classList.toggle('switchable', switchable);
+    this.shadowRoot.getElementById('loc-open').hidden = !switchable;
     if (!switchable) this._closeMenu();
 
     if (this._hass && !this._unsubForecast) {
@@ -330,6 +334,8 @@ class WeatherMosaicCard extends HTMLElement {
       this._pickedAt = Date.now();
       this._scheduleReturn();
       this._closeMenu();
+      // detail 0 = activated from the keyboard: hand focus back to the opener.
+      if (e.detail === 0) this.shadowRoot.getElementById('loc-open').focus({ preventScroll: true });
       return;
     }
     const menu = this.shadowRoot.getElementById('loc-menu');
@@ -349,12 +355,15 @@ class WeatherMosaicCard extends HTMLElement {
       list.appendChild(b);
     });
     menu.hidden = false;
+    this.shadowRoot.getElementById('loc-open').setAttribute('aria-expanded', 'true');
     list.querySelector('.active')?.focus({ preventScroll: true });
   }
 
   _closeMenu() {
     const menu = this.shadowRoot?.getElementById('loc-menu');
-    if (menu) menu.hidden = true;
+    if (!menu) return;
+    menu.hidden = true;
+    this.shadowRoot.getElementById('loc-open').setAttribute('aria-expanded', 'false');
   }
 
   _updateTitle() {
@@ -502,7 +511,11 @@ class WeatherMosaicCard extends HTMLElement {
     // the in-flight call installed itself for the OLD entity, stranding the card
     // on the previous entity's forecast. Record the intent instead and let the
     // running call honour it when it lands.
-    if (this._subscribing) { this._resubscribeWanted = true; return; }
+    // If it is already for the wanted entity there is nothing to redo.
+    if (this._subscribing) {
+      this._resubscribeWanted = this._subscribedEntity !== this._config.entity;
+      return;
+    }
     this._subscribing = true;
     this._resubscribeWanted = false;
     this._unsubscribeForecast();
@@ -529,9 +542,9 @@ class WeatherMosaicCard extends HTMLElement {
       // way this subscription isn't the one we want: cancel it rather than leak
       // a live subscription onto a dead element or the wrong entity.
       if (!this.isConnected) {
-        unsub();
+        this._cancel(unsub);
       } else if (entity !== this._config.entity) {
-        unsub();
+        this._cancel(unsub);
         this._resubscribeWanted = true;
       } else {
         this._unsubForecast = unsub;
@@ -557,11 +570,15 @@ class WeatherMosaicCard extends HTMLElement {
 
   _unsubscribeForecast() {
     if (this._unsubForecast) {
-      // The socket may already be closing (HA restart / reconnect); don't let a
-      // throw from the unsub callback bubble out of a lifecycle handler.
-      try { this._unsubForecast(); } catch (e) { /* already gone */ }
+      this._cancel(this._unsubForecast);
       this._unsubForecast = null;
     }
+  }
+
+  // The socket may already be closing (HA restart / reconnect), so unsubscribing
+  // can throw or — being async — reject. Neither matters: it is gone either way.
+  async _cancel(unsub) {
+    try { await unsub(); } catch (e) { /* already gone */ }
   }
 
   _fallbackToAttribute() {
@@ -689,6 +706,22 @@ class WeatherMosaicCard extends HTMLElement {
           -webkit-backdrop-filter: blur(3px);
         }
         .loc-menu[hidden] { display: none; }
+        /* Keyboard/screen-reader way into the menu: invisible until focused. */
+        .loc-open {
+          position: absolute;
+          top: 8px;
+          right: 8px;
+          z-index: 1;
+          font: inherit;
+          font-size: var(--label-fs, 14px);
+          padding: 6px 12px;
+          border-radius: 16px;
+          border: 2px solid var(--primary-color, #03a9f4);
+          background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+          color: var(--primary-text-color, #ffffff);
+        }
+        .loc-open[hidden] { display: none; }
+        .loc-open:not(:focus-visible) { opacity: 0; pointer-events: none; }
         .loc-list {
           display: flex;
           flex-wrap: wrap;
@@ -717,6 +750,8 @@ class WeatherMosaicCard extends HTMLElement {
           <span id="card-current" class="card-current"></span>
         </div>
         <div class="grid-wrap"><div id="grid" class="mosaic-grid"></div></div>
+        <button id="loc-open" class="loc-open" type="button" hidden
+                aria-haspopup="dialog" aria-expanded="false">Change location</button>
         <div id="loc-menu" class="loc-menu" hidden role="dialog" aria-label="Choose location">
           <div class="loc-list"></div>
         </div>
@@ -724,7 +759,11 @@ class WeatherMosaicCard extends HTMLElement {
 
     const card = this.shadowRoot.querySelector('ha-card');
     card.addEventListener('click', (e) => this._onCardClick(e));
-    card.addEventListener('keydown', (e) => { if (e.key === 'Escape') this._closeMenu(); });
+    card.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || this.shadowRoot.getElementById('loc-menu').hidden) return;
+      this._closeMenu();
+      this.shadowRoot.getElementById('loc-open').focus({ preventScroll: true });
+    });
 
     this._ro = new ResizeObserver(() => this._onResize());
     this._ro.observe(this);
@@ -898,7 +937,7 @@ class WeatherMosaicCard extends HTMLElement {
     const MAX_GAP = 48;
     const pts = forecast
       .map(f => ({ f, t: new Date(f.datetime).getTime() }))
-      .filter(p => Number.isFinite(p.t))
+      .filter(p => Number.isFinite(p.t) && Number.isFinite(parseFloat(p.f.temperature)))
       .sort((a, b) => a.t - b.t);
     if (pts.length < 2) return forecast;
 
@@ -935,7 +974,11 @@ class WeatherMosaicCard extends HTMLElement {
   _render(forecast) {
     // Ignore empty pushes (e.g. the integration still loading after a restart).
     // Keeping the last good grid beats blanking it or showing an error.
-    if (!Array.isArray(forecast) || forecast.length === 0) return;
+    // If nothing ever arrives, say so once the grace period is over.
+    if (!Array.isArray(forecast) || forecast.length === 0) {
+      this._scheduleDeferredError();
+      return;
+    }
     this._haveForecast = true;
     if (this._errorTimer) { clearTimeout(this._errorTimer); this._errorTimer = null; }
     this._lastForecast = forecast;
@@ -1017,10 +1060,11 @@ class WeatherMosaicCard extends HTMLElement {
       const di = dayMap[key];
       if (di === undefined) return;
       if (!grid[di]) grid[di] = {};
+      // No temperature, no cell: leave the hour empty rather than coloring it.
+      const temp = item.temperature == null ? NaN : parseFloat(item.temperature);
+      if (!Number.isFinite(temp)) return;
       grid[di][tzHour(dt)] = {
-        temp:      (item.temperature == null || nativeIsF)
-                     ? item.temperature
-                     : item.temperature * 9 / 5 + 32,
+        temp:      nativeIsF ? temp : temp * 9 / 5 + 32,
         precip:    item.precipitation_probability || 0,
         condition: item.condition || '',
       };
@@ -1071,11 +1115,18 @@ class WeatherMosaicCard extends HTMLElement {
       // hour the curve is already heading away from a peak that has passed, and
       // at the last hour it is still heading toward one that belongs to
       // tomorrow. In those cases label nothing rather than a lesser extreme.
-      if (d === 0 && (firstIsToday || !day[0])) {
-        const avail     = HOURS.filter(h => day[h]);
-        const firstHour = avail[0] ?? -1;
-        const lastHour  = avail[avail.length - 1] ?? -1;
-        const edge = (m) => m.hour < nowHour || m.hour === firstHour || m.hour === lastHour;
+      //
+      // The last day is partial in the same way when the forecast runs out
+      // before midnight. A sparse feed's final point (say 18:00, 6-hourly) still
+      // covers the rest of the day, hence the step.
+      const avail     = HOURS.filter(h => day[h]);
+      const firstHour = avail[0];
+      const lastHour  = avail[avail.length - 1];
+      const step      = avail.length > 1 ? lastHour - avail[avail.length - 2] : 1;
+      const cutStart  = d === 0 && (firstIsToday || !day[0]);
+      const cutEnd    = d === dayCount - 1 && lastHour + step < 24;
+      if (cutStart || cutEnd) {
+        const edge = (m) => (d === 0 && m.hour < nowHour) || m.hour === firstHour || m.hour === lastHour;
         if (highMarked && edge(highMarked)) highMarked.entry.isHigh = false;
         if (lowMarked  && edge(lowMarked))  lowMarked.entry.isLow   = false;
       }
@@ -1469,12 +1520,21 @@ class WeatherMosaicCardEditor extends HTMLElement {
       : [];
   }
 
+  // `set hass` runs on every state change in Home Assistant. Rebuilding a
+  // <select> each time would disturb one the user has open, so callers do it
+  // only when the option list really differs.
+  _optionsChanged(sel, list) {
+    const sig = JSON.stringify(list);
+    if (sel._sig === sig) return false;
+    sel._sig = sig;
+    return true;
+  }
+
   _populateEntitySelect() {
     const sel = this.shadowRoot?.getElementById('entity');
     if (!sel || !this._hass) return;
-    const entities = Object.keys(this._hass.states)
-      .filter(id => id.startsWith('weather.'))
-      .sort();
+    const entities = this._weatherEntities();
+    if (!this._optionsChanged(sel, entities)) return;
     sel.innerHTML = entities
       .map(id => `<option value="${id}">${id}</option>`)
       .join('');
@@ -1492,6 +1552,7 @@ class WeatherMosaicCardEditor extends HTMLElement {
           || (a.unit_of_measurement || '').includes('°');
       })
       .sort();
+    if (!this._optionsChanged(sel, entities)) return;
     sel.innerHTML = `<option value="">None (use weather entity)</option>` +
       entities.map(id => `<option value="${id}">${id}</option>`).join('');
     sel.value = this._config?.temperature_entity || '';
@@ -1636,7 +1697,7 @@ class WeatherMosaicCardEditor extends HTMLElement {
           </div>
           <div>
             <label>Timezone (IANA, e.g. Europe/Paris)</label>
-            <input id="timezone" type="text" placeholder="Same as Home Assistant" style="width:100%;padding:8px;border:1px solid var(--divider-color,#ccc);border-radius:4px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#000);font-size:1rem;box-sizing:border-box;" />
+            <input id="timezone" type="text" placeholder="From the entity, else this browser" style="width:100%;padding:8px;border:1px solid var(--divider-color,#ccc);border-radius:4px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#000);font-size:1rem;box-sizing:border-box;" />
           </div>
           <div style="display:flex; gap:12px;">
             <div style="flex:1;">
@@ -1817,13 +1878,15 @@ class WeatherMosaicCardEditor extends HTMLElement {
       this._config.title || nm(this._config.entity) || 'Main',
       ...locs.map(l => (l.name && String(l.name).trim()) || nm(l.entity)),
     ];
-    pref.textContent = '';
-    names.forEach((n, i) => {
-      const o = document.createElement('option');
-      o.value = String(i);
-      o.textContent = i === 0 ? `${n} (main entity)` : n;
-      pref.appendChild(o);
-    });
+    if (this._optionsChanged(pref, names)) {
+      pref.textContent = '';
+      names.forEach((n, i) => {
+        const o = document.createElement('option');
+        o.value = String(i);
+        o.textContent = i === 0 ? `${n} (main entity)` : n;
+        pref.appendChild(o);
+      });
+    }
     const pi = locs.findIndex(l => l.preferred === true);
     pref.value = String(pi >= 0 ? pi + 1 : 0);
     const rs = this.shadowRoot.getElementById('location_reset');

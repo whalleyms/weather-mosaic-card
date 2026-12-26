@@ -264,6 +264,75 @@ const hass = { config: { time_zone: 'Europe/London', latitude: 51, longitude: 0 
   ok(cellText(r) === '', 'edge extremes of a partial today stay unlabelled: ' + cellText(r)); r.remove();
   r = await mount({ days: 1, layout: 'spiral' }, mkHass(feed(series(DAY, 24, wave))));
   ok(drawn(r) === 14, 'spiral starts at the current hour today: ' + drawn(r)); r.remove();
+
+  // Missing temperatures leave the hour empty and don't disturb the labels
+  setNow(DAY + 60e3);
+  for (const [what, v] of [['null', null], ['absent', undefined]]) {
+    const f = series(DAY, 24, wave); f[8].temperature = v;
+    r = await mount({ days: 1 }, mkHass(feed(f)));
+    const bg = r.shadowRoot.querySelectorAll('.cell')[8].style.background;
+    ok(bg.startsWith('rgba(128') && cellText(r) === '0:5=35 0:14=65', `${what} temperature → empty cell: ${bg} ${cellText(r)}`); r.remove();
+  }
+  { const f = series(DAY, 24, () => 50); f[8].temperature = null;
+    r = await mount({ days: 1, interpolate: true }, mkHass(feed(f)));
+    ok(!r.shadowRoot.querySelectorAll('.cell')[8].style.background.startsWith('rgba('), 'interpolate fills a null temperature'); r.remove(); }
+
+  // A last day cut short has no edge extremes; a sparse but whole one keeps its own
+  r = await mount({ days: 2 }, mkHass(feed(series(DAY, 24 + 12, h => h === 5 ? 35 : 40 + h))));
+  ok(cellText(r) === '0:5=35 1:5=35', 'truncated last day: ' + cellText(r)); r.remove();
+  r = await mount({ days: 1 }, mkHass(feed(series(DAY, 24, h => h === 6 ? 35 : h === 18 ? 65 : 50).filter((_, i) => i % 6 === 0))));
+  ok(cellText(r).includes('0:6=35'), 'sparse whole day keeps its low: ' + cellText(r)); r.remove();
+  r = await mount({ days: 2 }, mkHass(feed([...series(DAY, 24, wave), ...series(DAY + 24 * HR, 24, h => h === 6 ? 35 : h === 18 ? 65 : 50).filter((_, i) => i % 6 === 0)])));
+  ok(cellText(r).endsWith('1:6=35 1:18=65'), 'sparse whole last day keeps both labels: ' + cellText(r)); r.remove();
+
+  // An empty first forecast ends in the error message, not a blank card
+  r = await mount({}, mkHass(feed(null)));
+  ok(!!r._errorTimer, 'null forecast schedules the error'); r.remove();
+
+  // font_scale applies at once
+  r = await mount({}, mkHass(feed(series(DAY, 24, wave)))); r._onResize();
+  const fs1 = r.style.getPropertyValue('--cell-fs');
+  r.setConfig({ entity: 'weather.home', font_scale: 2 });
+  ok(parseFloat(r.style.getPropertyValue('--cell-fs')) > parseFloat(fs1) * 1.5, `font_scale applied: ${fs1} → ${r.style.getPropertyValue('--cell-fs')}`); r.remove();
+
+  // Subscriptions: one per load, retried after a recovery, rejections swallowed
+  let count = 0, rejected = 0;
+  const onRej = e => { rejected++; e.preventDefault(); };
+  addEventListener('unhandledrejection', onRej);
+  r = new C(); r.setConfig({ entity: 'weather.home' });
+  r.hass = mkHass(async cb => { count++; await tick(); cb({ forecast: series(DAY, 24, wave) }); return async () => { throw new Error('not_found'); }; });
+  document.body.appendChild(r); await tick(); await tick(); await tick();
+  ok(count === 1, 'attached while subscribing → one subscription: ' + count);
+  r.remove(); await tick(); await tick();
+  ok(rejected === 0, 'failed unsubscribe is not an unhandled rejection'); removeEventListener('unhandledrejection', onRej);
+  count = 0;
+  const flaky = async cb => { if (++count === 1) { await tick(); throw new Error('not loaded'); } cb({ forecast: series(DAY, 24, wave) }); return () => {}; };
+  const down = mkHass(flaky); down.states['weather.home'].state = 'unavailable';
+  r = new C(); r.setConfig({ entity: 'weather.home' }); document.body.appendChild(r);
+  r.hass = down; r.hass = mkHass(flaky); await tick(); await tick();
+  r.hass = mkHass(flaky); await tick();
+  ok(count === 2 && r._haveForecast, 'recovery during a failing subscribe is retried: ' + count); r.remove();
+
+  // Keyboard access to the location menu
+  r = await mount({ locations: ['weather.paris'] }, mkHass(feed(series(DAY, 24, wave))));
+  const opener = r.shadowRoot.getElementById('loc-open');
+  ok(!!opener && !opener.hidden, 'opener button present with locations');
+  opener?.focus(); opener?.click();
+  ok(!r.shadowRoot.getElementById('loc-menu').hidden && opener?.getAttribute('aria-expanded') === 'true', 'opener opens the menu');
+  r.shadowRoot.querySelectorAll('.loc-list button')[1]?.click(); await tick();
+  ok(r._config.entity === 'weather.paris' && !!opener && r.shadowRoot.activeElement === opener && opener.getAttribute('aria-expanded') === 'false', 'focus returns to the opener after a pick');
+  r.setConfig({ entity: 'weather.home' });
+  ok(!!opener?.hidden, 'opener hidden without locations'); r.remove();
+
+  // Editor dropdowns survive hass updates, but follow a changed entity list
+  { const e2 = new E(); e2.setConfig({ entity: 'weather.home', locations: ['weather.paris'] }); document.body.appendChild(e2);
+    e2.hass = mkHass();
+    const o = ['entity', 'temperature_entity', 'loc-preferred'].map(id => e2.shadowRoot.querySelector(`#${id} option`));
+    e2.hass = mkHass();
+    ok(o.every(x => x.isConnected), 'dropdown options not rebuilt on a hass update');
+    const more = mkHass(); more.states['weather.rome'] = { state: 'sunny', attributes: {} }; e2.hass = more;
+    const s = e2.shadowRoot.getElementById('entity');
+    ok([...s.options].some(x => x.value === 'weather.rome') && s.value === 'weather.home', 'new entity appears, selection kept'); e2.remove(); }
   window.Date = RealDate;
 
   out.push(fails ? `${fails} FAILED` : 'ALL PASSED');

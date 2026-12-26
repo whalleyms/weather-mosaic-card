@@ -186,7 +186,7 @@ The header then shows that sensor's reading, followed by the current condition f
 
 ## Multiple Locations
 
-One card can show several places. Add them under **Other Locations** in the visual editor, or as `locations` in YAML. Once a card has more than one location, **tap or click it** to open a list of locations, then pick one to switch to it. Tap outside the list, or press Esc, to close it without switching.
+One card can show several places. Add them under **Other Locations** in the visual editor, or as `locations` in YAML. Once a card has more than one location, **tap or click it** to open a list of locations, then pick one to switch to it. From the keyboard, Tab to the card's **Change location** button. Tap outside the list, or press Esc, to close it without switching.
 
 ```yaml
 type: custom:weather-mosaic-card
@@ -215,7 +215,9 @@ Each location can set its own:
 | `temperature_entity` | A local sensor for that location's current temperature (YAML only). |
 | `preferred` | `true` to open the card on this location instead of the top-level `entity`. |
 
-Everything else (layout, color scale, days, units and so on) applies to every location. Each location's settings stay separate, so your home `timezone`, coordinates and `temperature_entity` are never used for another place. ### Preferred location and returning to it
+Everything else (layout, color scale, days, units and so on) applies to every location. Each location's settings stay separate, so your home `timezone`, coordinates and `temperature_entity` are never used for another place.
+
+### Preferred location and returning to it
 
 The card opens on the **preferred** location: the top-level `entity`, unless one of the `locations` has `preferred: true`. In the visual editor, choose it under **Preferred location**.
 
@@ -444,9 +446,9 @@ Most integrations don't publish a `timezone` attribute, so a card for a remote l
 timezone: Europe/Lisbon
 ```
 
-**Today's row starts blank, and today has no high/low labels**
+**Today's row starts blank, and today (or the last day) has no high/low labels**
 
-Both are deliberate — see [How It Works](#how-it-works). A forecast only covers the hours ahead, so the elapsed part of today is empty; and labelling the warmest hour still to come as "today's high" would promote an ordinary hour into a daily extreme.
+Both are deliberate — see [How It Works](#how-it-works). A forecast only covers the hours ahead, so the elapsed part of today is empty; and labelling the warmest hour still to come as "today's high" would promote an ordinary hour into a daily extreme. The same goes for the last day when the forecast ends partway through it.
 
 **The grid is full of holes**
 

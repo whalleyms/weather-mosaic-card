@@ -18,6 +18,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # On a manual run the default is the selected branch, not the tag.
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
 
       - name: Attach weather-mosaic-card.js to release
         env:

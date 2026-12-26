@@ -301,11 +301,17 @@ function render() {
   makeCard('cards', 'spiral-wrap', { ...base, layout: 'spiral' }, mockHass(haForecast, cur, tz, lat, lon));
 }
 
+// Only the newest request may paint: a slow reply for an earlier city must not
+// replace the one picked after it.
+let loadSeq = 0;
+
 async function loadCoords(lat, lon, label) {
+  const seq = ++loadSeq;
   $('matches').innerHTML = '';
   setStatus('Loading forecast…', false, true);
   try {
     const fc = await forecast(lat, lon);
+    if (seq !== loadSeq) return;
     state = {
       place: label, forecast: toHaForecast(fc),
       cur: { temp: Math.round(fc.current.temperature_2m), condition: wmo(fc.current.weathercode) },
@@ -314,6 +320,7 @@ async function loadCoords(lat, lon, label) {
     setStatus('', false, false);
     render();
   } catch (e) {
+    if (seq !== loadSeq) return;
     // Offline fallback: synthesize a plausible week so the page never looks broken.
     const base = Math.round(72 - Math.abs(lat) * 0.55);
     state = {
@@ -357,7 +364,10 @@ function showMatches(results, autoLoadSingle) {
     b.setAttribute('role', 'option');
     b.setAttribute('aria-selected', 'false');
     const region = [r.admin1, r.country].filter(Boolean).join(', ');
-    b.innerHTML = `${r.name} <small>${region}</small>`;
+    // Text nodes, not innerHTML: these names come from the geocoding service.
+    const small = document.createElement('small');
+    small.textContent = region;
+    b.append(`${r.name} `, small);
     b.onclick = () => pick(r);
     box.appendChild(b);
   });
