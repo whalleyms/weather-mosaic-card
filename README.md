@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hacs/default"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
+  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=whalleyms&repository=weather-mosaic-card&category=plugin"><img src="https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg" alt="Available in the Home Assistant Marketplace"></a>
   <a href="https://github.com/whalleyms/weather-mosaic-card/releases"><img src="https://img.shields.io/github/v/release/whalleyms/weather-mosaic-card" alt="Latest release"></a>
   <a href="https://github.com/whalleyms/weather-mosaic-card/releases"><img src="https://img.shields.io/github/downloads/whalleyms/weather-mosaic-card/total" alt="Downloads"></a>
   <a href="https://github.com/whalleyms/weather-mosaic-card"><img src="https://img.shields.io/github/stars/whalleyms/weather-mosaic-card?style=flat&color=f59e0b" alt="GitHub stars — click through to star the repo"></a>
@@ -58,22 +58,26 @@ The card is fully theme-aware — it renders in light or dark to match your dash
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Installation
 
-<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=whalleyms&repository=weather-mosaic-card&category=plugin">
-  <img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.">
+<a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=whalleyms&repository=weather-mosaic-card&category=plugin">
+  <img src="https://my.home-assistant.io/badges/marketplace_repository.svg" alt="Open your Home Assistant instance and open this repository in the Marketplace.">
 </a>
 
-### HACS (Recommended)
+### Marketplace (Recommended)
 
-Weather Mosaic Card is in the default HACS store — no need to add it as a custom repository.
+Weather Mosaic Card is in the Home Assistant Marketplace, which is built into Home Assistant 2026.11 and newer — no need to add it as a custom repository.
 
-1. Open **HACS** in Home Assistant
+1. In Home Assistant go to **Settings → Marketplace**
 2. Search for **Weather Mosaic Card**
-3. Open it and click **Download**
-4. Restart Home Assistant
+3. Open it and select **Install**
+4. Reload your browser
 
-Or click the **Open in HACS** badge above to jump straight to it.
+Or click the badge above to jump straight to it.
+
+**On Home Assistant 2026.10 or older?** The Marketplace grew out of [HACS](https://hacs.xyz/), and the card is in its default store too: open **HACS**, search for **Weather Mosaic Card**, click **Download**, then reload your browser.
 
 ### Manual
 
@@ -83,7 +87,11 @@ Or click the **Open in HACS** badge above to jump straight to it.
 4. Add a new resource:
    - URL: `/local/weather-mosaic-card.js`
    - Type: `JavaScript Module`
-5. Restart Home Assistant
+5. Reload your browser
+
+**First custom card?** If your configuration folder had no `www` folder before this, restart Home Assistant once before reloading, whichever way you installed.
+
+<!-- ha-marketplace:exclude-end -->
 
 ---
 
@@ -468,7 +476,7 @@ Set `latitude` / `longitude` explicitly. Times that are only a *little* off usua
 
 **The card doesn't appear at all, or "Custom element doesn't exist: weather-mosaic-card"**
 
-The resource isn't loaded. After installing through HACS, restart Home Assistant and then hard-refresh the browser (Ctrl/Cmd-Shift-R) — a cached copy of the old dashboard bundle is the usual culprit. For a manual install, confirm the resource is registered under **Settings → Dashboards → Resources** with type **JavaScript Module**.
+The resource isn't loaded. After installing from the Marketplace (or HACS), hard-refresh the browser (Ctrl/Cmd-Shift-R) — a cached copy of the old dashboard bundle is the usual culprit. If this is your first custom card, restart Home Assistant once too, so it picks up the new `www` folder. For a manual install, confirm the resource is registered under **Settings → Dashboards → Resources** with type **JavaScript Module**.
 
 ---
 
