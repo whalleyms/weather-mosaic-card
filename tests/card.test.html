@@ -184,6 +184,88 @@ const hass = { config: { time_zone: 'Europe/London', latitude: 51, longitude: 0 
   ok(!('locations' in last), 'removing last drops key');
   ok(er.getElementById('loc-prefs').style.display === 'none', 'prefs hidden without locations');
 
+  // ---------- Rendering ----------
+  const RealDate = Date;
+  let offset = 0;
+  const setNow = ms => { offset = ms - RealDate.now(); };
+  window.Date = class extends RealDate {
+    constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + offset); }
+    static now() { return RealDate.now() + offset; }
+  };
+  const DAY = RealDate.UTC(2026, 0, 10), HR = 3600e3;
+  const series = (start, n, f) => Array.from({ length: n }, (_, i) => ({
+    datetime: new RealDate(start + i * HR).toISOString(), temperature: f(new RealDate(start + i * HR).getUTCHours()),
+    precipitation_probability: 0, condition: 'sunny' }));
+  const wave = h => h === 5 ? 35 : h === 14 ? 65 : 50;
+  const mkHass = (sub, unit = '°F', temp = 50) => ({ config: { time_zone: 'UTC' }, connection: { subscribeMessage: sub },
+    states: { 'weather.home': { state: 'sunny', attributes: { temperature: temp, temperature_unit: unit } },
+              'weather.paris': { state: 'sunny', attributes: { temperature: temp, temperature_unit: unit } } } });
+  const feed = f => async cb => { cb({ forecast: f }); return () => {}; };
+  const mount = async (cfg, h) => { const c = new C(); c.setConfig({ entity: 'weather.home', timezone: 'UTC', ...cfg });
+    document.body.appendChild(c); c.hass = h; await tick(); return c; };
+  const cellText = c => [...c.shadowRoot.querySelectorAll('.cell')].map((x, i) => x.textContent && `${i / 24 | 0}:${i % 24}=${x.textContent}`).filter(Boolean).join(' ');
+
+  // 0° is a label, not "nothing"
+  setNow(DAY + 60e3);
+  let r = await mount({ temperature_unit: 'C', days: 1 }, mkHass(feed(series(DAY, 24, h => h === 5 ? 0 : h === 14 ? 6 : 3)), '°C'));
+  ok(cellText(r) === '0:5=0 0:14=6', '0° low labelled in grid: ' + cellText(r)); r.remove();
+  r = await mount({ temperature_unit: 'C', days: 1 }, mkHass(feed(series(DAY, 24, h => h === 5 ? -6 : h === 14 ? -0.3 : -3)), '°C'));
+  ok(cellText(r) === '0:5=-6 0:14=0', 'high rounding to -0 labelled 0: ' + cellText(r)); r.remove();
+
+  // Unknown timezone is reported, and recovers once corrected
+  const errText = c => c.shadowRoot.querySelector('.error')?.textContent || '';
+  let threwTz = '';
+  try { r = await mount({ timezone: 'Europe/Par' }, mkHass(feed(series(DAY, 48, wave)))); } catch (e) { threwTz = e.message; }
+  ok(!threwTz && /Unknown timezone "Europe\/Par"/.test(errText(r)), 'bad timezone shows a message: ' + errText(r));
+  threwTz = '';
+  try { r.setConfig({ entity: 'weather.home', timezone: 'Europe/Pari' }); } catch (e) { threwTz = e.message; }
+  ok(!threwTz, 'setConfig with a half-typed timezone does not throw ' + threwTz);
+  try { r.setConfig({ entity: 'weather.home', timezone: 'Europe/Paris' }); } catch (e) { /* reported below */ }
+  ok(!errText(r) && r.shadowRoot.querySelectorAll('.cell').length > 0, 'corrected timezone renders'); r.remove();
+  const badAttr = mkHass(feed(series(DAY, 48, wave))); badAttr.states['weather.home'].attributes.timezone = 'Nope/Nope';
+  r = await mount({ timezone: undefined }, badAttr);
+  ok(!errText(r) && r.shadowRoot.querySelectorAll('.cell').length > 0, 'bad entity timezone attribute ignored'); r.remove();
+
+  // time_format as an unquoted YAML number
+  const hourText = c => [...c.shadowRoot.querySelectorAll('.hour-label')].map(x => x.textContent).filter(Boolean).join(',');
+  r = await mount({ time_format: 12 }, mkHass(feed(series(DAY, 24, wave))));
+  ok(hourText(r) === '6a,12p,6p', 'time_format: 12 (number): ' + hourText(r)); r.remove();
+  r = await mount({ time_format: 24 }, mkHass(feed(series(DAY, 24, wave))));
+  ok(hourText(r) === '6,12,18', 'time_format: 24 (number): ' + hourText(r)); r.remove();
+
+  // Switching location while the first subscribe is in flight
+  let land;
+  r = await mount({ locations: ['weather.paris'] }, mkHass((cb, m) => m.entity_id === 'weather.home'
+    ? new Promise(res => { land = () => { cb({ forecast: series(DAY, 24, wave) }); res(() => {}); }; })
+    : Promise.reject(new Error('unavailable'))));
+  r._selectLocation(1); land(); await tick();
+  ok(r.shadowRoot.querySelectorAll('.cell').length === 0, 'old location never painted under the new title');
+  ok(!!r._errorTimer, 'failed new location still schedules its error'); r.remove();
+
+  // Spiral centre follows the current temperature between forecast pushes
+  const centre = c => c.shadowRoot.getElementById('spiral-current')?.textContent;
+  r = await mount({ layout: 'spiral' }, mkHass(feed(series(DAY, 48, wave))));
+  const before = centre(r); r.hass = mkHass(feed([]), '°F', 61);
+  ok(before === '50' && centre(r) === '61', `spiral centre updates: ${before} → ${centre(r)}`); r.remove();
+  r = await mount({ layout: 'spiral', show_current: false }, mkHass(feed(series(DAY, 48, wave))));
+  ok(!centre(r), 'show_current: false keeps the centre empty'); r.remove();
+
+  // At 23:30 a next-hour feed starts tomorrow: its first day is whole, not partial
+  setNow(DAY + 23.5 * HR);
+  const tomorrow = series(DAY + 24 * HR, 48, wave);
+  const drawn = c => [...c.shadowRoot.querySelectorAll('path')].filter(x => !x.getAttribute('fill').startsWith('rgba')).length;
+  r = await mount({ days: 2 }, mkHass(feed(tomorrow)));
+  ok(cellText(r) === '0:5=35 0:14=65 1:5=35 1:14=65', 'grid labels a first day that is tomorrow: ' + cellText(r)); r.remove();
+  r = await mount({ days: 2, layout: 'spiral' }, mkHass(feed(tomorrow)));
+  ok(drawn(r) === 48, 'spiral draws every hour of tomorrow: ' + drawn(r)); r.remove();
+  // ...while a genuine today still drops elapsed hours and passed extremes
+  setNow(DAY + 10.5 * HR);
+  r = await mount({ days: 1 }, mkHass(feed(series(DAY, 24, h => 40 + h))));
+  ok(cellText(r) === '', 'edge extremes of a partial today stay unlabelled: ' + cellText(r)); r.remove();
+  r = await mount({ days: 1, layout: 'spiral' }, mkHass(feed(series(DAY, 24, wave))));
+  ok(drawn(r) === 14, 'spiral starts at the current hour today: ' + drawn(r)); r.remove();
+  window.Date = RealDate;
+
   out.push(fails ? `${fails} FAILED` : 'ALL PASSED');
   document.getElementById('out').textContent = out.join('\n');
 })().catch(e => { document.getElementById('out').textContent = out.join('\n') + '\nERROR ' + e.stack; });

@@ -194,6 +194,8 @@ class WeatherMosaicCard extends HTMLElement {
       time_format: '12',
       ...config,
     };
+    // Unquoted YAML (`time_format: 12`) arrives as a number.
+    this._baseConfig.time_format = String(this._baseConfig.time_format ?? '12');
     // Open on the preferred location. Once the viewer has picked one by
     // tapping, keep it across editor tweaks unless the list shrank underneath
     // it (the return timer brings it back to the preferred one).
@@ -392,6 +394,7 @@ class WeatherMosaicCard extends HTMLElement {
   }
 
   _updateCurrent() {
+    this._updateSpiralCurrent();
     const el = this.shadowRoot?.getElementById('card-current');
     if (!el) return;
 
@@ -416,6 +419,27 @@ class WeatherMosaicCard extends HTMLElement {
     if (el.textContent === text) return;
     el.textContent = text;
     this._updateHeaderVisibility();
+  }
+
+  // Current temperature in the spiral's centre hole — coloured by the active
+  // scale, bare number. Kept separate from _paintSpiral so a new reading shows
+  // up at once instead of waiting for the next forecast push. The font is the
+  // largest whose bounding box fits inside a circle of radius R_IN·0.86,
+  // adapting to the number of digits (e.g. "5" vs "-12" vs "100").
+  _updateSpiralCurrent() {
+    const el = this.shadowRoot?.getElementById('spiral-current');
+    if (!el) return;
+    const ct   = this._config?.show_current !== false ? this._currentTemp() : null;
+    const txt  = ct ? `${ct.value}` : '';
+    const fill = ct ? this._tempToColor(ct.f).bg : 'none';
+    // Called on every hass update: skip the DOM write when nothing changed.
+    if (el.textContent === txt && el.getAttribute('fill') === fill) return;
+    const nChars = Math.max(2, txt.length);          // don't oversize single digits
+    const fs = parseFloat(el.dataset.rIn) * 0.52 /
+      Math.hypot(nChars * 0.6 / 2, 0.72 / 2);        // 0.6 = char width, 0.72 = cap height (per em)
+    el.setAttribute('fill', fill);
+    el.setAttribute('font-size', fs.toFixed(1));
+    el.textContent = txt;
   }
 
   _updateHeaderVisibility() {
@@ -489,7 +513,11 @@ class WeatherMosaicCard extends HTMLElement {
 
     try {
       const unsub = await this._hass.connection.subscribeMessage(
-        (event) => this._render(event.forecast ?? []),
+        (event) => {
+          // The viewer may have switched entity while this subscribe was in
+          // flight; never paint the old entity's forecast under the new title.
+          if (entity === this._config.entity) this._render(event.forecast ?? []);
+        },
         {
           type: 'weather/subscribe_forecast',
           forecast_type: 'hourly',
@@ -941,9 +969,19 @@ class WeatherMosaicCard extends HTMLElement {
     const grid = [];
     let dayCount = 0;
 
-    const tz = this._config.timezone
-      || this._hass?.states[this._config.entity]?.attributes?.timezone
-      || null;
+    // Intl throws on an unknown timezone. A bad configured one (a typo, or one
+    // half-typed in the editor) is reported on the card; a bad entity attribute
+    // isn't the user's to fix, so it is ignored.
+    const validTz = (z) => {
+      try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch (e) { return false; }
+    };
+    const cfgTz = this._config.timezone;
+    if (cfgTz && !validTz(cfgTz)) {
+      this._showError(`Unknown timezone "${cfgTz}". Use an IANA name, e.g. Europe/Paris.`);
+      return;
+    }
+    const entTz = this._hass?.states[this._config.entity]?.attributes?.timezone;
+    const tz = cfgTz || (entTz && validTz(entTz) ? entTz : null);
 
     // Forecast temps are in the weather entity's native unit. The scales and the
     // label/color logic downstream all expect °F, so normalize to °F here based on
@@ -988,7 +1026,12 @@ class WeatherMosaicCard extends HTMLElement {
       };
     });
 
-    const nowHour = tzHour(new Date());
+    // The first row is usually today, but not always: late in the evening a feed
+    // that starts at the next hour begins tomorrow. Only today has elapsed hours,
+    // so for any other first day the window opens at midnight.
+    const now = new Date();
+    const firstIsToday = dayMap[tzKey(now)] === 0;
+    const nowHour = firstIsToday ? tzHour(now) : 0;
 
     // Mark daily high/low
     for (let d = 0; d < DAYS; d++) {
@@ -1028,7 +1071,7 @@ class WeatherMosaicCard extends HTMLElement {
       // hour the curve is already heading away from a peak that has passed, and
       // at the last hour it is still heading toward one that belongs to
       // tomorrow. In those cases label nothing rather than a lesser extreme.
-      if (d === 0) {
+      if (d === 0 && (firstIsToday || !day[0])) {
         const avail     = HOURS.filter(h => day[h]);
         const firstHour = avail[0] ?? -1;
         const lastHour  = avail[avail.length - 1] ?? -1;
@@ -1190,7 +1233,7 @@ class WeatherMosaicCard extends HTMLElement {
             label = this._precipSymbol(e);
           }
 
-          if (label) {
+          if (label !== '') {   // not a truthiness test: 0° is a real label
             const span = document.createElement('span');
             span.textContent = label;
             span.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;z-index:1;color:${fg};`;
@@ -1349,24 +1392,11 @@ class WeatherMosaicCard extends HTMLElement {
       }
     }
 
-    // Current temperature in the centre hole — coloured by the active scale,
-    // bare number. Sized to fit the hole (radius R_IN, constant regardless of
-    // the day count) so it stays comfortable whether 2 or 7 days are shown: the
-    // font is the largest whose bounding box fits inside a circle of radius
-    // R_IN·0.86, adapting to the number of digits (e.g. "5" vs "-12" vs "100").
-    const ct = this._currentTemp();
-    if (ct && this._config.show_current !== false) {
-      const txt = `${ct.value}`;
-      const nChars = Math.max(2, txt.length);          // don't oversize single digits
-      const centerFs = R_IN * 0.52 /
-        Math.hypot(nChars * 0.6 / 2, 0.72 / 2);        // 0.6 = char width, 0.72 = cap height (per em)
-      labels.push(
-        `<text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" ` +
-        `fill="${this._tempToColor(ct.f).bg}" font-size="${centerFs.toFixed(1)}" ` +
-        `font-weight="700" text-anchor="middle" dominant-baseline="central">` +
-        `${esc(txt)}</text>`
-      );
-    }
+    // Current temperature in the centre hole, filled by _updateSpiralCurrent.
+    labels.push(
+      `<text id="spiral-current" data-r-in="${R_IN}" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" ` +
+      `font-weight="700" text-anchor="middle" dominant-baseline="central"></text>`
+    );
 
     // The spiral marks the even hours around its rim as a clock face, midnight
     // at the top, running clockwise. This ring is spiral-only (the grid keeps
@@ -1419,6 +1449,7 @@ class WeatherMosaicCard extends HTMLElement {
       `<svg viewBox="0 0 ${SIZE} ${SIZE}" xmlns="http://www.w3.org/2000/svg" ` +
       `shape-rendering="geometricPrecision">${cells.join('')}${sunGaps}${labels.join('')}` +
       `${hours.join('')}${sunLabels.join('')}</svg>`;
+    this._updateSpiralCurrent();
   }
 }
 
